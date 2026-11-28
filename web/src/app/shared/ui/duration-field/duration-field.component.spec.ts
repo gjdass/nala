@@ -13,9 +13,10 @@ describe('DurationFieldComponent', () => {
   let group: DurationGroup;
 
   const host = () => fixture.nativeElement as HTMLElement;
-  const input = (part: 'minutes' | 'seconds') =>
+  type Part = 'hours' | 'minutes' | 'seconds';
+  const input = (part: Part) =>
     host().querySelector<HTMLInputElement>(`[data-testid="duration-${part}"]`)!;
-  const type = async (part: 'minutes' | 'seconds', value: string) => {
+  const type = async (part: Part, value: string) => {
     input(part).value = value;
     input(part).dispatchEvent(new Event('input'));
     input(part).dispatchEvent(new Event('blur'));
@@ -99,5 +100,61 @@ describe('DurationFieldComponent', () => {
 
     await type('minutes', '1.5');
     expect(group.invalid).toBe(true);
+  });
+
+  describe('from 1 hour', () => {
+    it('shows the duration as hours and minutes, without seconds', async () => {
+      await render(4968); // 1h 22m 48s
+
+      expect(input('hours').value).toBe('1');
+      expect(input('minutes').value).toBe('22');
+      expect(input('seconds')).toBeNull();
+      expect(host().textContent).toContain(en.durationField.hours);
+      expect(host().textContent).not.toContain(en.durationField.seconds);
+    });
+
+    it('gives the typed duration in seconds, the seconds reset to 0', async () => {
+      await render(4968);
+      expect(durationSeconds(group)).toBe(4920);
+
+      await type('minutes', '30');
+      expect(durationSeconds(group)).toBe(5400);
+
+      await type('hours', '');
+      expect(durationSeconds(group)).toBe(1800);
+      expect(group.valid).toBe(true);
+    });
+
+    it('keeps hours and minutes when the duration is exactly 1 hour', async () => {
+      await render(3600);
+
+      expect(input('hours').value).toBe('1');
+      expect(input('minutes').value).toBe('0');
+      expect(input('seconds')).toBeNull();
+    });
+
+    it('refuses minutes above 59 and hours above 4', async () => {
+      await render(3600);
+
+      await type('minutes', '60');
+      expect(group.invalid).toBe(true);
+      expect(host().textContent).toContain(en.durationField.minutesOfHourRange);
+
+      await type('minutes', '0');
+      await type('hours', '5');
+      expect(group.invalid).toBe(true);
+      expect(host().textContent).toContain(en.durationField.hoursRange);
+    });
+
+    it('refuses more than 4 hours in all', async () => {
+      await render(3600);
+
+      await type('hours', '4');
+      expect(group.valid).toBe(true);
+
+      await type('minutes', '1');
+      expect(group.invalid).toBe(true);
+      expect(host().textContent).toContain(en.durationField.tooLong);
+    });
   });
 });

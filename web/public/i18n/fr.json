@@ -459,6 +459,9 @@
     "duration": "Durée"
   },
   "durationField": {
+    "hours": "Heures",
+    "hoursRange": "De 0 à 4 heures.",
+    "minutesOfHourRange": "De 0 à 59 minutes.",
     "minutes": "Minutes",
     "seconds": "Secondes",
     "minutesRange": "De 0 à 240 minutes.",

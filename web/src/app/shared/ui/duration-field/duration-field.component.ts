@@ -17,39 +17,57 @@ import { map, startWith, switchMap } from 'rxjs';
 export const DURATION_MAX_SECONDS = 4 * 60 * 60;
 
 const MAX_MINUTES = DURATION_MAX_SECONDS / 60;
+const MAX_HOURS = DURATION_MAX_SECONDS / 3600;
 
+/**
+ * Under 1 h the duration is typed as minutes and seconds (hours disabled); from 1 h as hours and
+ * minutes (seconds disabled, reset to 0). A disabled part keeps its value in `getRawValue()`.
+ */
 export type DurationGroup = FormGroup<{
+  hours: FormControl<number | null>;
   minutes: FormControl<number | null>;
   seconds: FormControl<number | null>;
 }>;
 
 /** The typed duration in seconds; an empty part counts as 0. Call only on a valid group. */
 export function durationSeconds(group: DurationGroup): number {
-  const { minutes, seconds } = group.getRawValue();
-  return (minutes ?? 0) * 60 + (seconds ?? 0);
+  const { hours, minutes, seconds } = group.getRawValue();
+  return (hours ?? 0) * 3600 + (minutes ?? 0) * 60 + (seconds ?? 0);
 }
 
 const notTooLong = (group: AbstractControl): ValidationErrors | null =>
   durationSeconds(group as DurationGroup) > DURATION_MAX_SECONDS ? { tooLong: true } : null;
 
-const part = (value: number, max: number) =>
-  new FormControl<number | null>(value, [
+const part = (value: number, max: number, disabled = false) =>
+  new FormControl<number | null>({ value, disabled }, [
     Validators.min(0),
     Validators.max(max),
     Validators.pattern(/^\d+$/),
   ]);
 
-/** The controls of a duration field holding `seconds`: minutes 0–240, seconds 0–59, 4 h at most. */
+/**
+ * The controls of a duration field holding `seconds`, 4 h at most: under 1 h, minutes 0–240 and
+ * seconds 0–59; from 1 h, hours 0–4 and minutes 0–59, the seconds reset to 0.
+ */
 export function durationGroup(seconds = 0): DurationGroup {
   const whole = Math.max(0, Math.floor(seconds));
-  return new FormGroup(
-    { minutes: part(Math.floor(whole / 60), MAX_MINUTES), seconds: part(whole % 60, 59) },
-    { validators: notTooLong },
-  );
+  const controls =
+    whole >= 3600
+      ? {
+          hours: part(Math.floor(whole / 3600), MAX_HOURS),
+          minutes: part(Math.floor((whole % 3600) / 60), 59),
+          seconds: part(0, 59, true),
+        }
+      : {
+          hours: part(0, MAX_HOURS, true),
+          minutes: part(Math.floor(whole / 60), MAX_MINUTES),
+          seconds: part(whole % 60, 59),
+        };
+  return new FormGroup(controls, { validators: notTooLong });
 }
 
 /**
- * A duration typed as minutes and seconds, side by side (spec 04 "duration field"; behind the
+ * A duration typed as minutes and seconds, or hours and minutes from 1 h, side by side (spec 04 "duration field"; behind the
  * timers' durations). Bound to a `durationGroup()`.
  */
 @Component({
@@ -73,6 +91,7 @@ export class DurationFieldComponent {
     ),
   );
   protected readonly tooLong = computed(() => !!this.status()?.['tooLong']);
+  protected readonly inHours = computed(() => this.group().controls.hours.enabled);
 
   /** A focused part is selected, so typing replaces it. */
   protected selectAll(event: FocusEvent): void {

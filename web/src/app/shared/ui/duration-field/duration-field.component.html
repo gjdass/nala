@@ -1,4 +1,21 @@
 <div class="parts" [formGroup]="group()">
+  @if (inHours()) {
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'durationField.hours' | transloco }}</mat-label>
+      <input
+        matInput
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="4"
+        step="1"
+        formControlName="hours"
+        (focus)="selectAll($event)"
+        data-testid="duration-hours"
+      />
+      <mat-error>{{ 'durationField.hoursRange' | transloco }}</mat-error>
+    </mat-form-field>
+  }
   <mat-form-field appearance="outline">
     <mat-label>{{ 'durationField.minutes' | transloco }}</mat-label>
     <input
@@ -6,28 +23,33 @@
       type="number"
       inputmode="numeric"
       min="0"
+      [attr.max]="inHours() ? 59 : null"
       step="1"
       formControlName="minutes"
       (focus)="selectAll($event)"
       data-testid="duration-minutes"
     />
-    <mat-error>{{ 'durationField.minutesRange' | transloco }}</mat-error>
+    <mat-error>{{
+      (inHours() ? 'durationField.minutesOfHourRange' : 'durationField.minutesRange') | transloco
+    }}</mat-error>
   </mat-form-field>
-  <mat-form-field appearance="outline">
-    <mat-label>{{ 'durationField.seconds' | transloco }}</mat-label>
-    <input
-      matInput
-      type="number"
-      inputmode="numeric"
-      min="0"
-      max="59"
-      step="1"
-      formControlName="seconds"
-      (focus)="selectAll($event)"
-      data-testid="duration-seconds"
-    />
-    <mat-error>{{ 'durationField.secondsRange' | transloco }}</mat-error>
-  </mat-form-field>
+  @if (!inHours()) {
+    <mat-form-field appearance="outline">
+      <mat-label>{{ 'durationField.seconds' | transloco }}</mat-label>
+      <input
+        matInput
+        type="number"
+        inputmode="numeric"
+        min="0"
+        max="59"
+        step="1"
+        formControlName="seconds"
+        (focus)="selectAll($event)"
+        data-testid="duration-seconds"
+      />
+      <mat-error>{{ 'durationField.secondsRange' | transloco }}</mat-error>
+    </mat-form-field>
+  }
 </div>
 @if (tooLong()) {
   <p class="error" role="alert" data-testid="duration-too-long">

@@ -11,7 +11,7 @@ describe('DurationDialogComponent', () => {
   const host = () => fixture.nativeElement as HTMLElement;
   const find = <T extends HTMLElement = HTMLElement>(testId: string) =>
     host().querySelector<T>(`[data-testid="${testId}"]`)!;
-  const type = async (part: 'minutes' | 'seconds', value: string) => {
+  const type = async (part: 'hours' | 'minutes' | 'seconds', value: string) => {
     const input = find<HTMLInputElement>(`duration-${part}`);
     input.value = value;
     input.dispatchEvent(new Event('input'));
@@ -66,5 +66,28 @@ describe('DurationDialogComponent', () => {
     await type('seconds', '75');
 
     expect(find<HTMLButtonElement>('duration-dialog-ok').disabled).toBe(true);
+  });
+
+  it('types hours and minutes from 1 hour, and closes with the seconds reset to 0', async () => {
+    TestBed.resetTestingModule();
+    const data: DurationDialogData = { title: 'Duration', seconds: 4968 }; // 1h 22m 48s
+    await TestBed.configureTestingModule({
+      imports: [DurationDialogComponent, translocoTesting()],
+      providers: [
+        { provide: MatDialogRef, useValue: dialogRef },
+        { provide: MAT_DIALOG_DATA, useValue: data },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(DurationDialogComponent);
+    await fixture.whenStable();
+
+    expect(find<HTMLInputElement>('duration-hours').value).toBe('1');
+    expect(find<HTMLInputElement>('duration-minutes').value).toBe('22');
+    expect(find('duration-seconds')).toBeNull();
+
+    await type('minutes', '30');
+    find('duration-dialog-ok').click();
+
+    expect(dialogRef.close).toHaveBeenCalledWith(5400);
   });
 });
