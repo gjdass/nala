@@ -2,7 +2,12 @@
 
 The standalone trial serves one fixed synthetic record. Its OAuth issuer, browser cookie, SQLite store and ephemeral signing and encryption keys belong to the trial process. It has no references to the Nala API, Core or database projects. Restarting the process invalidates issued credentials.
 
-OpenIddict 7.7.2 and the MCP C# SDK passed the local interoperability tests with a synthetic OAuth client. The trial pins the published client metadata URL and callback in operator configuration. It advertises client metadata documents and uses the public OAuth client method `none` with S256 PKCE. It never fetches a URL from an authorization request. Provider support for this exact configuration remains to be verified.
+OpenIddict 7.7.2 and the MCP C# SDK passed the local interoperability tests and live reads with both providers. The trial pins each published client metadata URL and callback in operator configuration. It advertises client metadata documents and uses the public OAuth client method `none` with S256 PKCE. It never fetches a URL from an authorization request.
+
+| Client | Published client identity | Approved redirect URI |
+|---|---|---|
+| ChatGPT | `https://chatgpt.com/oauth/client.json` | `https://chatgpt.com/connector_platform_oauth_redirect` |
+| Claude | `https://claude.ai/oauth/mcp-oauth-client-metadata` | `https://claude.ai/api/mcp/auth_callback` |
 
 ```sh
 dotnet test api/Nala.slnx --filter 'FullyQualifiedName~CompatibilityFlowTests'
@@ -52,19 +57,23 @@ For a local trial, an [ngrok HTTPS tunnel](https://ngrok.com/docs/gateway/api-ga
 4. Open `/api/trial/revoke` on the browser used for consent and revoke access. Try another read and verify the previous authorization can no longer read or refresh.
 5. Record setup and read availability separately for each provider and surface. Repeat consent after revocation when needed.
 
-| Client | Surface | Result |
-|---|---|---|
-| ChatGPT | Web | Passed discovery, browser sign-in, consent, callback, and a read returning `synthetic-record`. The tester confirmed another successful read after the two-minute access token expired, without signing in again. Live revocation is pending. |
-| ChatGPT | Desktop, mobile | Pending live trial |
-| Claude | Desktop | Passed browser sign-in, consent, callback to the desktop app, and a read returning `synthetic-record`. A restart required fresh sign-in. The tester then confirmed another successful read after the two-minute access token expired, without signing in again. Live revocation is pending. |
-| Claude | Web, mobile | Pending live trial |
+| Client | Surface | Setup observed | Read with an existing connection |
+|---|---|---|---|
+| ChatGPT | Web | Discovery, sign-in, consent and callback passed. | Returned `synthetic-record`, then read again after the two-minute access token expired without signing in again. |
+| ChatGPT | Desktop | Reused the connection. OpenAI documents web-only setup. | Tester confirmed. |
+| ChatGPT | Mobile | Reused the connection. OpenAI documents web-only setup. | Tester confirmed. |
+| Claude | Desktop | Browser sign-in, consent and callback to the desktop app passed. A trial restart required fresh sign-in. | Returned `synthetic-record`, then read again after the two-minute access token expired without signing in again. |
+| Claude | Web | Tested with the existing connection. | Tester confirmed. |
+| Claude | Mobile | Tested with the existing connection. | Tester confirmed. |
+
+Provider references for surface availability are [OpenAI's custom MCP setup guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and [Claude's remote connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
 The intended production API base is `https://nala.gjdass.fr/api/`. Its health check answered successfully. The synthetic trial ran through a separate ngrok HTTPS endpoint with a trusted certificate. A scripted client verified discovery, consent, S256 code exchange, the issuer identifier on the callback, a streamed MCP read and refresh with each provider's published client ID. The script intercepted its own callbacks. The first Claude Desktop attempt submitted consent but did not reach the token exchange. The retry passed after allowing the approved provider's origin in the form policy so Chromium could follow the successful POST redirect. The issuer still checks the full redirect URI.
 
 The first ChatGPT browser attempt returned 400 on consent submission after a prior Claude trial sign-in. The regression test reproduced it by withholding the existing browser cookie on the initial cross-site GET and sending it on the same-site POST. Consent now uses the same anonymous form identity on both requests and requires the trial password on every submission. The trial browser cookie authenticates only the revocation page. ChatGPT web sign-in and the live read passed on retry.
 
-## Finish slice 1
+## Live revocation
 
-1. Verify whether the connected tools are available on ChatGPT desktop and mobile and on Claude web and mobile. Run a read where available, and record product or account restrictions separately from server failures.
-2. After the surface checks, use `/api/trial/revoke` in the trial browser to revoke all synthetic grants. Confirm both provider connections lose access on the next read. NUnit already verifies rejection of both the previously issued access token and refresh token after revocation.
-3. Update the results and tick slice 1 only after those checks. The main connector criterion in spec 17 stays open until slice 3 repeats the supported flows against Nala consent and synthetic Nala records.
+After the surface checks, the HTTPS trial's `/api/trial/revoke` endpoint returned HTTP 204. A read with a previously issued access token returned HTTP 401, and refreshing with the previously issued refresh token returned `invalid_grant`. The connected ChatGPT tool had returned `synthetic-record` before revocation and requested authentication on the first call afterward. The tester confirmed that Claude also asked to reconnect on the first read after revocation.
+
+The main connector criterion in spec 17 stays open until slice 3 repeats the supported flows against Nala consent and synthetic Nala records.

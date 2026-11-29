@@ -2,7 +2,7 @@
 
 Status: in progress
 
-Slice 1 is underway. The [compatibility trial results](17-compatibility-results.md) record the verified flows and the live checks still needed. Open questions apply until resolved.
+Slice 1 is complete. The [compatibility trial results](17-compatibility-results.md) record the verified synthetic flows and surface availability. Open questions apply until resolved.
 
 ## Goal
 
@@ -62,7 +62,7 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 
 ## Build slices
 
-- [ ] **1. Prove client compatibility with synthetic data.** Verify discovery, sign-in, consent, one read call, refresh and revocation with ChatGPT and Claude. Record setup separately from read availability on web, desktop and mobile. Start by evaluating the providers' published OAuth client identities and exact approved redirect URIs. Confirm the issuer library and HTTPS routing. The intended public API base is `https://nala.gjdass.fr/api/`, with MCP proposed at `https://nala.gjdass.fr/api/mcp`. Use an isolated test instance for the synthetic trial if that host holds production data. Covers the client compatibility criterion for the trial, with a repeat against Nala consent and records in slice 3.
+- [x] **1. Prove client compatibility with synthetic data.** Verify discovery, sign-in, consent, one read call, refresh and revocation with ChatGPT and Claude. Record setup separately from read availability on web, desktop and mobile. Start by evaluating the providers' published OAuth client identities and exact approved redirect URIs. Confirm the issuer library and HTTPS routing. The intended public API base is `https://nala.gjdass.fr/api/`, with MCP proposed at `https://nala.gjdass.fr/api/mcp`. Use an isolated test instance for the synthetic trial if that host holds production data. Covers the client compatibility criterion for the trial, with a repeat against Nala consent and records in slice 3.
 - [ ] **2. Add Nala family consent, integration settings and baby discovery.** Connect delegated authorization to existing Nala sign-in and exercise it through an authenticated baby-discovery tool. Cover the cookie and token boundaries, family grant coverage for existing and future babies, separate consent for other families, and access revocation after membership and account changes. Cover the agreed password and grant lifecycle rules and verify browser login, offline replay and live polling.
 - [ ] **3. Add bounded record reads and agreed trends, then verify rollout.** Cover all six categories, direct lookup isolation, response limits, missing and ongoing values, and audit privacy. Repeat the supported connector flows with seeded Nala records. Verify the populated database upgrade, existing browser sessions across container replacement, rollback and backup/restore.
 
