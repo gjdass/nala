@@ -3,4 +3,5 @@
   <Project Path="Nala.Core/Nala.Core.csproj" />
   <Project Path="Nala.Sql/Nala.Sql.csproj" />
   <Project Path="Nala.Tests/Nala.Tests.csproj" />
+  <Project Path="Nala.McpCompatibility/Nala.McpCompatibility.csproj" />
 </Solution>

@@ -42,7 +42,7 @@ Status: `idea` → `specified` → `in progress` → `done`. A feature moves to 
 | 14 | Foods tried | — | idea | In Trends or Feed: the solids foods introduced, with their reactions (allergic reactions flagged). |
 | 15 | Family admin handover | — | idea | Let a family admin pass the role to another member (today the role never changes, and deleting the admin's account deletes the family). |
 | 16 | Corrected age for premature babies | — | idea | An optional due date on the baby profile, so Trends' growth percentiles (12) use the corrected age. Today they use the age since birth, which reads low for a premature baby. |
-| 17 | Authentication modernization and read-only MCP | [17-auth-mcp.md](17-auth-mcp.md) | idea | Share Nala accounts and family authorization with external integrations. Caregivers can authorize and revoke access independently. |
+| 17 | Authentication modernization and read-only MCP | [17-auth-mcp.md](17-auth-mcp.md) | in progress | The synthetic trial verified reads and refresh on ChatGPT web and Claude Desktop. See the [trial results](17-compatibility-results.md) for the remaining live checks. |
 
 ## Build plan
 

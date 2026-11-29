@@ -1,8 +1,8 @@
 # 17 — Authentication modernization and read-only MCP
 
-Status: idea
+Status: in progress
 
-Draft for review. Decisions below record agreed architecture and requirements from the brief. Open questions apply to the rest of the design until resolved.
+Slice 1 is underway. The [compatibility trial results](17-compatibility-results.md) record the verified flows and the live checks still needed. Open questions apply until resolved.
 
 ## Goal
 

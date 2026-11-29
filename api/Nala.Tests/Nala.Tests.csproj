@@ -11,6 +11,7 @@
     <PackageReference Include="NUnit" Version="5.0.0" />
     <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="6.3.0" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
     <PackageReference Include="Testcontainers.PostgreSql" Version="4.15.0" />
   </ItemGroup>
 
@@ -22,6 +23,7 @@
     <ProjectReference Include="..\Nala.Core\Nala.Core.csproj" />
     <ProjectReference Include="..\Nala.Sql\Nala.Sql.csproj" />
     <ProjectReference Include="..\Nala.Api\Nala.Api.csproj" />
+    <ProjectReference Include="..\Nala.McpCompatibility\Nala.McpCompatibility.csproj" />
   </ItemGroup>
 
 </Project>
