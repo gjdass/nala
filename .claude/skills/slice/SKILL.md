@@ -1,21 +1,23 @@
 ---
+name: slice
 description: Build the next vertical slice of a spec, test-first, and commit it
 argument-hint: <spec number, e.g. 01 or 05>
+disable-model-invocation: true
 ---
 
-Build the next slice of spec `$ARGUMENTS` from `docs/specs/`.
+Build the next slice of a spec from `docs/specs/`. Use the spec number from the invocation (`$ARGUMENTS` in Claude Code, or the number in the message alongside `$slice` in Codex). If no single spec number is clear, ask for it.
 
 1. **Prepare**
    - `git status` must be clean and the branch must be `master`. If not, stop and tell me.
-   - Read the spec file `docs/specs/$ARGUMENTS-*.md`, every spec it references, and the `CLAUDE.md` of each layer you will touch (`web/`, `api/`).
+   - Read `docs/specs/<spec-number>-*.md`, every spec it references, and the `CLAUDE.md` of each layer you will touch (`web/`, `api/`).
    - Re-read the hard requirements in the overview that concern this spec.
 
 2. **Slices**
-   - If the spec has no "Build slices" section yet: enter plan mode and propose one. Each slice is a small end-to-end increment (DB → API → UI as needed), lists the acceptance criteria it covers, and is ordered so each builds on the previous. Wait for my approval. Once approved, add the section to the spec as a checklist and commit it ("Add build slices to spec NN").
+   - If the spec has no "Build slices" section yet, work in plan mode if available and stay read-only while proposing one. Each slice is a small end-to-end increment (DB → API → UI as needed), lists the acceptance criteria it covers, and is ordered so each builds on the previous. Wait for approval. Once approved, add the section to the spec as a checklist and commit it ("Add build slices to spec NN").
    - Pick the first unchecked slice.
 
 3. **Plan the slice — wait for approval**
-   - Enter plan mode (read-only) and present the slice plan:
+   - Use plan mode if available and stay read-only while presenting the slice plan. Include the following:
      - the slice and the acceptance criteria it covers;
      - the tests you will write (file, test name, what each asserts);
      - the files you will create or change, per layer;
