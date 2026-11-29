@@ -26,6 +26,8 @@ Settled rules, kept up to date: when a decision changes, rewrite it here (never 
 - **Card highlight**, list item and sheet specifics.
 - …
 
+<!-- When adding a section or data type, answer “Should MCP expose this data?” in Decisions. Record the rationale and include any agreed MCP changes in the acceptance criteria and build slices. -->
+
 ## User stories
 
 - As a parent, I want to … so that …
