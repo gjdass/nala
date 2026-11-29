@@ -28,3 +28,6 @@ export_*.csv
 
 # Database backups (personal data)
 backups/
+
+# Bruno files
+bruno/*
