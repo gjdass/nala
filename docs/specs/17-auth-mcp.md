@@ -23,7 +23,7 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 - **MCP host and transport.** Host Streamable HTTP in `Nala.Api` with the official C# MCP SDK. Tool handlers call Core services directly and project their results into MCP-specific DTOs. Core remains independent of ASP.NET, OAuth and MCP packages.
 - **Authorization boundaries.** REST requires the browser session for its protected routes. MCP requires an access token issued for the MCP resource. A tool call must satisfy token validation, the applicable read scope, an active grant for the user and client, and current domain authorization for the baby. Read-only is enforced by the server's tool surface and authorization policies. An integration grant confers no REST, administrative or write access.
 - **Family-level consent (agreed).** The caregiver explicitly approves access to a family. The grant covers every current and future baby in that family. Joining another family requires separate consent for that family. Nala tracks one active grant per caregiver, external integration and family. Each grant can be revoked independently from Nala. Access always requires current membership in the approved family.
-- **Read scope and categories (agreed).** Use one MCP read scope for baby discovery, profiles and all six activity categories in v1: feed, sleep, diaper, pump, growth and health. Health includes medication and temperature records. Exact response fields and which existing trends to expose are tool-contract decisions.
+- **Read scope and categories (agreed).** Use one MCP read scope for baby discovery, profiles, history across all six activity categories, and the existing Feed, Sleep, Diaper, Pump and Growth trends. Health history includes medication and temperature records.
 - **Future sections and data types (agreed).** Each feature spec that introduces a section or data type records whether MCP should expose it and why, following the [overview's build plan](00-overview.md#build-plan). For approved exposure, specify the fields the connector can read, how existing family consent applies, and any changes to tool schemas, consent descriptions and authorization tests.
 - **Protocols.** Use Authorization Code with S256 PKCE, protected-resource and authorization-server discovery, explicit redirect URI validation, and resource-specific access token validation. Use established libraries for protocol handling and cryptography. Use OpenIddict and admit only the ChatGPT and Claude client identities and exact callbacks verified in the compatibility trial. Match client identities against the static registration allowlist. Verify against the [MCP authorization specification](https://modelcontextprotocol.io/specification/latest/basic/authorization), [ChatGPT authentication documentation](https://developers.openai.com/plugins/build/auth) and [Claude connector documentation](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
@@ -53,23 +53,25 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 ### OAuth and MCP
 
 - [x] A cookie alone cannot call MCP, and an MCP access token cannot call protected REST endpoints. Reject invalid, expired and wrong-audience tokens, and enforce read scopes and the active consent grant for each tool.
-- [ ] An authorized connection can retrieve records in each of the six activity categories, including medication and temperature records, within the agreed response fields and limits.
+- [ ] An authorized connection can retrieve the baby profile and records in each of the six activity categories, including medication and temperature records, within the agreed response fields and limits.
+- [ ] An authorized connection can retrieve all five trend categories for a range of up to 366 days, subject to the source-record and response limits. Timed trends follow local-day boundaries in the requested IANA time zone, including on clock changes. Growth returns dated measurements and milestones.
 - [x] An active family grant reaches existing babies and babies added after consent. Joining another family gives the connection access to that family's babies only after explicit consent for that family.
 - [ ] Lists and direct lookups both prevent cross-family and out-of-grant access, including attempts by instance admins. Membership removal and account deletion prevent subsequent access, including through an already-issued token.
 - [ ] ChatGPT and Claude can each discover the resource, sign in, consent, make a read call, refresh where configured, and observe a revocation. Exercise these flows against synthetic data on the intended user surfaces.
 - [x] Applying the agreed password-change, password-reset and revocation rules blocks subsequent use of affected grants and refresh tokens within the documented time window.
-- [ ] Tool responses respect query and response limits and distinguish absent, ongoing and zero-valued observations as described in the contract. Audit events omit credentials and sensitive tool payloads.
+- [ ] Tools enforce query, response, rate and concurrency limits and distinguish absent, ongoing and zero-valued observations as described in the contract. Audit events omit credentials and sensitive tool payloads.
+- [ ] The rollout rehearsal verifies rollback on the upgraded schema and backup and restore at the same migration version. Disabling MCP suspends delegated access while the browser service continues. Re-enabling resumes access only for grants that are still valid.
 
 ## Build slices
 
 - [x] **1. Prove client compatibility with synthetic data.** Verify discovery, sign-in, consent, one read call, refresh and revocation with ChatGPT and Claude. Record setup separately from read availability on web, desktop and mobile. Start by evaluating the providers' published OAuth client identities and exact approved redirect URIs. Confirm the issuer library and HTTPS routing. The intended public API base is `https://nala.gjdass.fr/api/`, with MCP proposed at `https://nala.gjdass.fr/api/mcp`. Use an isolated test instance for the synthetic trial if that host holds production data. Covers the client compatibility criterion for the trial, with a repeat against Nala consent and records in slice 3.
 - [x] **2. Add Nala family consent, integration settings and baby discovery.** Connect delegated authorization to existing Nala sign-in and exercise it through an authenticated baby-discovery tool. Cover the cookie and token boundaries, family grant coverage for existing and future babies, separate consent for other families, and access revocation after membership and account changes. Cover the agreed password and grant lifecycle rules and verify browser login, offline replay and live polling.
-- [ ] **3. Add bounded record reads and agreed trends, then verify rollout.** Cover all six categories, direct lookup isolation, response limits, missing and ongoing values, and audit privacy. Repeat the supported connector flows with seeded Nala records. Verify the populated database upgrade, existing browser sessions across container replacement, rollback and backup/restore.
+- [ ] **3. Add bounded record reads and trends, then verify rollout.** Cover all six history categories, all five trend categories, direct lookup isolation, limits, absent and ongoing values, true zeroes, and audit privacy. Repeat the supported connector flows with seeded Nala records. Verify the populated database upgrade, browser sessions across container replacement, installed PWA behavior, rollback, grant suspension and resumption, and backup and restore.
 
 ## Data
 
 - Existing Nala entities remain the source of truth for accounts, sessions, families, memberships, babies and entries.
-- OpenIddict stores client registrations, authorizations and tokens in PostgreSQL. Nala stores active grants in `integration_grants`, linked to the current family membership and an OpenIddict authorization. Removing the membership or revoking the connection removes its grant. Audit retention will be decided in slice 3.
+- OpenIddict stores client registrations, authorizations and tokens in PostgreSQL. Nala stores active grants in `integration_grants`, linked to the current family membership and an OpenIddict authorization. Removing the membership or revoking the connection removes its grant. Slice 3 uses the existing schema and adds no migrations.
 
 ## API and tool contracts
 
@@ -77,8 +79,31 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 - Consent starts with the validated OAuth request and continues through the Angular consent page. The browser reviews the request using a short-lived protected continuation. Approval is bound to the current session and protected by an antiforgery token.
 - `GET /api/integrations` lists the caregiver's connections as `[{ id, clientName, familyName }]` using a browser session. `DELETE /api/integrations/{id}` revokes an owned connection and returns 204. A missing connection or one owned by another caregiver returns 404.
 - `list_babies` returns the baby ID, baby name and family name for babies in active approved families.
-- Proposed additional catalogue: `get_baby_profile`, `get_feed_entries`, `get_sleep_entries`, `get_diaper_entries`, `get_pump_entries`, `get_growth_entries` and `get_health_entries`. Each history tool queries one category for one baby using the matching Core service. The tools share the same MCP transport endpoint and can share pagination and range validation. Each call fetches only the requested category and returns one bounded page. Existing trend tools are an open decision.
-- Specify included fields, timestamp and local-day boundaries, IANA time zones where applicable, units, missing values, running entries, pagination, and range, page and payload limits. Review free-text notes, caregiver identifiers and sensitive profile fields before exposing them.
+- `get_baby_profile` returns the baby ID, name, birth date, birth weight in grams, birth length in centimetres and birth head circumference in centimetres. Sex is omitted.
+- Serialized tool data is limited to 64 KiB per response.
+
+### History
+
+Each history tool reads one category for one baby through the matching Core service. Each record includes its ID and the fields below. General notes, caregiver identifiers and internal metadata are omitted from tool responses.
+
+| Tool | Record fields |
+|---|---|
+| `get_feed_entries` | Start time and kind. Breastfeed includes end time, seconds per side and running side. Bottle includes milk type and volume in ml. Solids includes food, meal type and reaction. |
+| `get_sleep_entries` | Start and end times. |
+| `get_diaper_entries` | Time, wet, dirty, rash, colour and consistency. |
+| `get_pump_entries` | Start and end times and left and right volumes in ml. |
+| `get_growth_entries` | Calendar date, kind, weight in grams, length and head circumference in centimetres, milestone and custom milestone title. |
+| `get_health_entries` | Time, medication name, recorded dose amount and unit, and temperature in °C. |
+
+- The required range is at most 90 days. Its start is inclusive and its end exclusive. Timed records use their event time or start time in UTC. Growth uses calendar dates without a time zone.
+- Each call returns one newest-first page. The default is 20 records and the maximum is 50. PostgreSQL applies the range before paging. The cursor is scoped to the baby, category and range. If the 64 KiB serialized tool data limit requires a smaller page, the continuation starts after the last record actually returned.
+- Missing values are `null`. Recorded zeroes remain zero. A null end time on a timer record indicates that it is ongoing.
+
+### Trends
+
+- Expose the five existing trend results from [spec 12](12-trends.md#architecture) for one baby and one category per call. Feed, Sleep, Diaper and Pump return daily aggregates for the requested IANA time zone. Growth returns dated measurements, including recorded birth measurements in range, and milestones with custom titles. WHO reference bands are outside the MCP results.
+- `from` and `to` are inclusive dates. The maximum range is 366 days. Timed trends use local dates and Growth uses calendar dates without a time zone. Use the existing aggregation rules for durations spanning local midnight, missing days and true zeroes.
+- A trend query is limited to 10,000 source records and 64 KiB of serialized tool data. If either cap is reached and the complete result cannot be returned, ask the caller for a narrower date range.
 
 ## UI notes
 
@@ -86,22 +111,21 @@ The first-party consent and integration settings are available in English and Fr
 
 ## Security and privacy
 
-- Threats to cover include bearer-token replay, authorization-code interception, redirect abuse, browser CSRF, cross-family or out-of-grant reads, stale memberships, exposed credentials or child data in logs, excessive queries, and instructions embedded in returned notes.
-- Specify rate and concurrency limits, request cancellation, MCP transport and origin handling, audit fields and retention, payload minimization, and secure storage and rotation of issuer credentials. Review client metadata retrieval for server-side request forgery if that registration method is selected.
+- Threats to cover include bearer-token replay, authorization-code interception, redirect abuse, browser CSRF, cross-family or out-of-grant reads, stale memberships, exposed credentials or child data in logs, excessive queries, and instructions embedded in returned text such as food names and custom milestone titles.
+- Each active grant can make up to 60 tool calls per minute and run up to two calls concurrently. Propagate request cancellation to Core and PostgreSQL. Retain the existing HTTPS and origin checks and use the configured issuer key storage.
+- Tool audit events record timestamp, tool name, outcome and duration. Omit credentials, raw arguments and child data. Operators retain these application logs for 30 days.
 - Cover grant cleanup and enforcement for account deletion, password changes and resets, family and baby deletion, membership loss, and any authorization racing with those changes.
 
 ## Migration, rollback and testing
 
-- Roll out with an additive migration and delegated access enabled by default on instances configured with a canonical HTTPS origin. An explicit configuration switch disables delegated access while retaining the browser service. Verify the supported rollback against the upgraded schema, including how disabled grants are handled if the integration is re-enabled. Rehearse backup and restore under the repository's existing migration-version rules.
+- Rehearse the existing additive integration-grants migration on an isolated local stack seeded with synthetic data under the pre-slice-2 release. Upgrade the stack and verify rollback to that release against the upgraded schema. Rehearse backup and restore at the same migration version.
+- Delegated access is enabled by default on instances configured with a canonical HTTPS origin. `NALA_MCP_ENABLED=false` suspends delegated access while the browser service continues. Re-enabling MCP resumes access only for grants that are still valid.
 - Compose persists browser cookie keys and OAuth signing and encryption keys in `nala-keys`. nginx forwards OAuth discovery and the MCP endpoint. The trusted HTTPS terminator preserves the public Host and sets the forwarded scheme. The deployment smoke test verifies discovery and the bearer challenge through nginx, and browser auth with delegated access disabled.
-- Cover Core policies with NUnit, boundary and lifecycle behavior with API integration tests and PostgreSQL, upgrade and rollback with real database fixtures, and the Angular settings, offline queue and live updates with frontend regressions. Pin the expected anonymous routes and add cross-scheme rejection tests.
+- Use a temporary HTTPS tunnel to the isolated stack for the live ChatGPT and Claude checks. Repeat discovery, sign-in, consent, seeded reads, refresh and revocation. Include a signed-out browser and one already signed in to a different Nala account. Record setup and read availability on the intended surfaces in the compatibility results.
+- Add NUnit API coverage for history fields, profile and history isolation, revocation of issued access, missing and ongoing values, true zeroes, all five trends, invalid ranges and cursors, response size, throttling and audit privacy. Exercise range filtering before paging in the six PostgreSQL repositories, including entries that share a timestamp. Test migration of a populated database and use a Compose rehearsal to check cookie survival across restart and container replacement.
+- Reuse the existing Angular offline queue, live sync and PWA tests. During the upgrade rehearsal verify installed startup, replay under the original account, and `/api/live` polling. Run the full API and web suites, tooling tests, lint, builds and deployment checks before marking the slice complete. Slice 3 adds no dependencies or Angular components.
 
 ## Out of scope
 
 - MCP writes, timer actions, invitation or account administration, service accounts, and migration of the Angular PWA to OAuth.
 - Changes to the existing rules for family membership, account creation or family data deletion.
-
-## Open questions
-
-1. **Tool contracts.** Which existing trends should v1 expose alongside raw history? Which profile and history fields ship, and what are the query limits?
-2. **Deployment.** How do we stage and roll back the deployment in slice 3?
