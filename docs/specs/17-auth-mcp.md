@@ -76,6 +76,7 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 ## API and tool contracts
 
 - The configured `NALA_PUBLIC_URL` is the HTTPS issuer origin. Its `/api/mcp` URL is the MCP resource and token audience. A bearer challenge advertises `/.well-known/oauth-protected-resource/api/mcp`. Issuer discovery at `/.well-known/oauth-authorization-server` publishes `/api/oauth/authorize` and `/api/oauth/token`.
+- The PWA service worker excludes `/api/oauth/authorize` and `/integrations/consent` from its app-shell navigation fallback. The browser loads the authorization request from the issuer and the consent page with its HTTP security headers.
 - Consent starts with the validated OAuth request and continues through the Angular consent page. The browser reviews the request using a short-lived protected continuation. Approval is bound to the current session and protected by an antiforgery token.
 - `GET /api/integrations` lists the caregiver's connections as `[{ id, clientName, familyName }]` using a browser session. `DELETE /api/integrations/{id}` revokes an owned connection and returns 204. A missing connection or one owned by another caregiver returns 404.
 - `list_babies` returns the baby ID, baby name and family name for babies in active approved families.

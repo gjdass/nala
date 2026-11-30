@@ -163,6 +163,11 @@ describe('web app manifest', () => {
 });
 
 describe('OAuth consent navigation', () => {
+  it('sends authorization requests to the issuer instead of serving the app shell', () => {
+    const config = JSON.parse(readFileSync(new URL('../ngsw-config.json', import.meta.url), 'utf8'));
+    assert.ok(config.navigationUrls?.includes('!/api/oauth/authorize'), 'exclude the OAuth authorization endpoint');
+  });
+
   it('loads the consent page from nginx so the response carries its browser security headers', () => {
     const config = JSON.parse(readFileSync(new URL('../ngsw-config.json', import.meta.url), 'utf8'));
     assert.ok(config.navigationUrls?.includes('!/integrations/consent'));
