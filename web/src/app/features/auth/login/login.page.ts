@@ -31,7 +31,9 @@ export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   /** Opened from an invitation link (`?invite={token}`): signing in comes back to it. Only a token, never a URL. */
-  private readonly invite = inject(ActivatedRoute).snapshot.queryParamMap.get('invite');
+  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  private readonly invite = this.params.get('invite');
+  private readonly integration = this.params.get('integration');
 
   protected readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: email }),
@@ -57,9 +59,15 @@ export class LoginPage {
     this.formError.set(null);
     this.auth.login({ email: value.email.trim(), password: value.password }).subscribe((result) => {
       if (result.ok) {
-        void this.router.navigateByUrl(
-          this.invite ? `/invite/${encodeURIComponent(this.invite)}` : '/',
-        );
+        if (this.integration && /^[A-Za-z0-9_-]{1,12000}$/.test(this.integration)) {
+          void this.router.navigateByUrl(
+            `/integrations/consent?request=${encodeURIComponent(this.integration)}`,
+          );
+        } else {
+          void this.router.navigateByUrl(
+            this.invite ? `/invite/${encodeURIComponent(this.invite)}` : '/',
+          );
+        }
         return;
       }
       for (const [field, code] of Object.entries(result.errors)) {

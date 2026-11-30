@@ -1,8 +1,10 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Nala.Api.Email;
+using Nala.Api.Integrations;
 using Nala.Core.Auth;
 using Nala.Core.Invitations;
 using Nala.Core.Users;
@@ -39,7 +41,11 @@ public sealed record ErrorResponse(string Code);
 public sealed record CurrentUserResponse(Guid Id, string Email, string DisplayName, string Language, bool IsAdmin);
 
 /// <summary><c>SmtpEnabled</c>: "Forgot password" can email a reset link.</summary>
-public sealed record AuthStateResponse(bool SetupRequired, CurrentUserResponse? User, bool SmtpEnabled);
+public sealed record AuthStateResponse(
+    bool SetupRequired,
+    CurrentUserResponse? User,
+    bool SmtpEnabled,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IntegrationsEnabled = false);
 
 public static class AuthEndpoints
 {
@@ -106,17 +112,18 @@ public static class AuthEndpoints
     }
 
     private static async Task<AuthStateResponse> GetState(
-        HttpContext context, IUserRepository users, EmailOptions email, CancellationToken cancellationToken)
+        HttpContext context, IUserRepository users, EmailOptions email, McpOptions mcp, CancellationToken cancellationToken)
     {
         var user = CurrentUser(context);
         var setupRequired = user is null && !await users.AnyAsync(cancellationToken);
-        return new AuthStateResponse(setupRequired, user is null ? null : ToResponse(user), email.Enabled);
+        return new AuthStateResponse(setupRequired, user is null ? null : ToResponse(user), email.Enabled, mcp.Enabled);
     }
 
     /// <summary>The state after signing <paramref name="user"/> in.</summary>
     private static IResult SignedIn(HttpContext context, User user) =>
         Results.Ok(new AuthStateResponse(
-            false, ToResponse(user), context.RequestServices.GetRequiredService<EmailOptions>().Enabled));
+            false, ToResponse(user), context.RequestServices.GetRequiredService<EmailOptions>().Enabled,
+            context.RequestServices.GetRequiredService<McpOptions>().Enabled));
 
     private static async Task<IResult> SetupAsync(
         SetupRequest request, SetupService setup, SessionService sessions, HttpContext context, CancellationToken cancellationToken)

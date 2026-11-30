@@ -9,6 +9,7 @@ export interface CurrentUser {
 }
 
 export interface AuthState {
+  integrationsEnabled?: boolean;
   /** True while the instance has no user: the first visitor creates the admin. */
   setupRequired: boolean;
   user: CurrentUser | null;
@@ -59,8 +60,7 @@ export type RegisterResult = { ok: true } | { ok: false; errors: FieldErrors };
  * `unknown`; `familyName` codes for a new-family invitation.
  */
 export type AcceptInvitationResult =
-  | { ok: true; familyId: string }
-  | { ok: false; errors: FieldErrors };
+  { ok: true; familyId: string } | { ok: false; errors: FieldErrors };
 
 export interface ResetLink {
   /** The account whose password the link resets. */

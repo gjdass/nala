@@ -41,6 +41,13 @@ export const routes: Routes = [
       import('./features/auth/reset-password/reset-password.page').then((m) => m.ResetPasswordPage),
   },
   {
+    path: 'integrations/consent',
+    loadComponent: () =>
+      import('./features/auth/integration-consent/integration-consent.page').then(
+        (m) => m.IntegrationConsentPage,
+      ),
+  },
+  {
     path: 'settings',
     canActivate: [authGuard],
     loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),

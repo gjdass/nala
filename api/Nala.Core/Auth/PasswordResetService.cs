@@ -156,9 +156,11 @@ public class PasswordResetService(
             return new ResetPasswordResult.Unavailable(ResetLinkProblem.Used);
         }
 
-        user!.PasswordHash = hasher.Hash(command.Password);
-        await users.UpdateAsync(user, cancellationToken);
-        await sessions.DeleteAllAsync(user.Id, cancellationToken);
+        if (!await users.ReplacePasswordAsync(user!, hasher.Hash(command.Password), cancellationToken))
+        {
+            return new ResetPasswordResult.Unavailable(ResetLinkProblem.Used);
+        }
+        await sessions.DeleteAllAsync(user!.Id, cancellationToken);
         await loginFailures.ClearAsync(user.Email!, cancellationToken);
         return new ResetPasswordResult.Reset(user);
     }

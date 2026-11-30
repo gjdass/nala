@@ -8,6 +8,8 @@ using Nala.Core.Families;
 using Nala.Core.Feeds;
 using Nala.Core.GrowthEntries;
 using Nala.Core.Invitations;
+using Nala.Core.Integrations;
+using Nala.Sql.Integrations;
 using Nala.Core.HealthEntries;
 using Nala.Core.Pumps;
 using Nala.Core.Sections;
@@ -35,6 +37,7 @@ public static class SqlServiceCollectionExtensions
         services
             .AddDbContext<NalaDbContext>(options => options.UseNpgsql(connectionString))
             .AddScoped<IUserRepository, UserRepository>()
+            .AddScoped<IIntegrationGrantRepository, IntegrationGrantRepository>()
             .AddScoped<ISessionRepository, SessionRepository>()
             .AddScoped<ILoginFailureRepository, LoginFailureRepository>()
             .AddScoped<IInvitationRepository, InvitationRepository>()

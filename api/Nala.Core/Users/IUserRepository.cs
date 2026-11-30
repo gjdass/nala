@@ -15,6 +15,9 @@ public interface IUserRepository
     /// <summary>Saves the changes made to a user read from this repository.</summary>
     Task UpdateAsync(User user, CancellationToken cancellationToken = default);
 
+    /// <summary>Replaces the password if it is still the one read by the caller, revoking integration grants atomically.</summary>
+    Task<bool> ReplacePasswordAsync(User user, string passwordHash, CancellationToken cancellationToken = default);
+
     /// <summary>Every non-deleted user, in no particular order.</summary>
     Task<IReadOnlyList<User>> ListActiveAsync(CancellationToken cancellationToken = default);
 

@@ -1,0 +1,80 @@
+@if (review(); as consent) {
+  @if (consent.account; as account) {
+    <form action="/api/oauth/authorize" method="post" (submit)="submit($event)">
+      <nala-auth-card
+        [title]="'integrations.consent.title' | transloco: { client: consent.clientName }"
+        [error]="failed() ? ('integrations.consent.unavailable' | transloco) : null"
+      >
+        @for (field of fields(); track field[0]) {
+          <input type="hidden" [attr.name]="field[0]" [value]="field[1]" />
+        }
+        <p>
+          {{
+            'integrations.consent.account'
+              | transloco: { name: account.displayName, email: account.email }
+          }}
+        </p>
+        <button mat-button type="button" [disabled]="switching()" (click)="switchAccount()">
+          {{ 'integrations.consent.switchAccount' | transloco }}
+        </button>
+        @if (consent.families.length) {
+          <mat-form-field>
+            <mat-label>{{ 'integrations.consent.family' | transloco }}</mat-label>
+            <select
+              matNativeControl
+              name="familyId"
+              #familySelect
+              (change)="familyId.set(familySelect.value)"
+            >
+              <option value="">{{ 'integrations.consent.chooseFamily' | transloco }}</option>
+              @for (family of consent.families; track family.id) {
+                <option [value]="family.id" [selected]="family.id === familyId()">
+                  {{ family.name }}
+                </option>
+              }
+            </select>
+          </mat-form-field>
+          <p>{{ 'integrations.consent.coverage' | transloco }}</p>
+        } @else {
+          <p>{{ 'integrations.consent.noFamily' | transloco }}</p>
+        }
+        <button authCardActions mat-button type="submit" name="decision" value="deny">
+          {{ 'integrations.consent.deny' | transloco }}
+        </button>
+        <button
+          authCardActions
+          mat-flat-button
+          type="submit"
+          name="decision"
+          value="allow"
+          [disabled]="!familyId() || switching()"
+        >
+          {{ 'integrations.consent.allow' | transloco }}
+        </button>
+      </nala-auth-card>
+    </form>
+  } @else {
+    <nala-auth-card
+      [title]="'integrations.consent.title' | transloco: { client: consent.clientName }"
+    >
+      <p>{{ 'integrations.consent.signInPrompt' | transloco }}</p>
+      <a
+        authCardActions
+        mat-flat-button
+        routerLink="/login"
+        [queryParams]="{ integration: request }"
+      >
+        {{ 'auth.login.submit' | transloco }}
+      </a>
+    </nala-auth-card>
+  }
+} @else {
+  <nala-auth-card
+    [title]="'integrations.title' | transloco"
+    [error]="failed() ? ('integrations.consent.unavailable' | transloco) : null"
+  >
+    @if (!failed()) {
+      <p role="status">{{ 'integrations.loading' | transloco }}</p>
+    }
+  </nala-auth-card>
+}

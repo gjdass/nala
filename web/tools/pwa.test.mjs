@@ -161,3 +161,10 @@ describe('web app manifest', () => {
     }
   });
 });
+
+describe('OAuth consent navigation', () => {
+  it('loads the consent page from nginx so the response carries its browser security headers', () => {
+    const config = JSON.parse(readFileSync(new URL('../ngsw-config.json', import.meta.url), 'utf8'));
+    assert.ok(config.navigationUrls?.includes('!/integrations/consent'));
+  });
+});

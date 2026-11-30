@@ -1,4 +1,8 @@
 {
+  "/.well-known/**": {
+    "target": "http://localhost:5267",
+    "secure": false
+  },
   "/api": {
     "target": "http://localhost:5267",
     "secure": false

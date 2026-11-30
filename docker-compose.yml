@@ -19,6 +19,9 @@ services:
     restart: unless-stopped
     environment:
       ConnectionStrings__Nala: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Mcp__Enabled: ${NALA_MCP_ENABLED:-true}
+      Mcp__BehindTlsProxy: "true"
+      Mcp__KeyDirectory: /home/app/.aspnet/nala-oauth
       Nala__PublicUrl: ${NALA_PUBLIC_URL:-}
       Smtp__Host: ${SMTP_HOST:-}
       Smtp__Port: ${SMTP_PORT:-587}
@@ -26,6 +29,8 @@ services:
       Smtp__Password: ${SMTP_PASSWORD:-}
       Smtp__From: ${SMTP_FROM:-}
       Smtp__Security: ${SMTP_SECURITY:-auto}
+    volumes:
+      - nala-keys:/home/app/.aspnet
     depends_on:
       db:
         condition: service_healthy
@@ -43,3 +48,4 @@ services:
 
 volumes:
   nala-db:
+  nala-keys:

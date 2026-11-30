@@ -15,6 +15,7 @@ public class ForgotPasswordEndpointTests
     public static readonly IReadOnlyDictionary<string, string?> SmtpSettings = new Dictionary<string, string?>
     {
         ["Nala:PublicUrl"] = "https://nala.example.com",
+        ["Mcp:Enabled"] = "false",
         ["Smtp:Host"] = "smtp.example.com",
         ["Smtp:From"] = "nala@example.com",
     };

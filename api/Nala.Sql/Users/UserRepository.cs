@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Nala.Core.Users;
+using Nala.Core.Integrations;
 using Npgsql;
 
 namespace Nala.Sql.Users;
@@ -31,8 +32,32 @@ public class UserRepository(NalaDbContext db) : IUserRepository
 
     public async Task UpdateAsync(User user, CancellationToken cancellationToken = default)
     {
-        db.Set<User>().Update(user);
+        if (db.Entry(user).State == EntityState.Detached)
+        {
+            db.Set<User>().Update(user);
+        }
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<bool> ReplacePasswordAsync(User user, string passwordHash, CancellationToken cancellationToken = default)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var changed = await db.Set<User>()
+            .Where(current => current.Id == user.Id && current.DeletedAt == null && current.PasswordHash == user.PasswordHash)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(current => current.PasswordHash, passwordHash), cancellationToken);
+        if (changed == 0)
+        {
+            return false;
+        }
+
+        await db.Set<IntegrationGrant>().Where(grant => grant.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        // Keep the tracked copy in sync without issuing another update in the next SaveChanges.
+        var password = db.Entry(user).Property(current => current.PasswordHash);
+        password.CurrentValue = passwordHash;
+        password.OriginalValue = passwordHash;
+        password.IsModified = false;
+        return true;
     }
 
     public async Task<IReadOnlyList<User>> ListActiveAsync(CancellationToken cancellationToken = default) =>

@@ -145,6 +145,12 @@
     </nala-settings-section>
   }
 
+  @if (integrationsEnabled()) {
+    <nala-settings-section [title]="'integrations.title' | transloco">
+      <nala-settings-integrations />
+    </nala-settings-section>
+  }
+
   <nala-settings-section [title]="'settings.appearance.title' | transloco">
     <div class="choice">
       <span id="settings-theme" class="label">{{ 'settings.appearance.theme' | transloco }}</span>

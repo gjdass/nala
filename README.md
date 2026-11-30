@@ -51,6 +51,12 @@ The stack serves plain HTTP. Browsers only install the app and run its service w
 
 Logging in needs HTTPS too: the session cookie is `Secure`, so over plain HTTP the browser drops it and you are never logged in (Chrome and Firefox make an exception for `http://localhost`).
 
+### ChatGPT and Claude integrations
+
+Set `NALA_PUBLIC_URL` to the public HTTPS origin, for example `https://nala.example.com`. Integrations are enabled by default with this configuration. The connector URL is the same origin with `/api/mcp` appended. Each caregiver approves a family in Nala and can revoke the connection in Settings. Set `NALA_MCP_ENABLED=false` to disable integrations.
+
+Have the TLS terminator preserve the public Host header and overwrite `X-Forwarded-Proto` with `https`. Forward `/api/mcp`, `/api/oauth/` and `/.well-known/` to Nala, disable response buffering on `/api/mcp`, and exclude OAuth query strings, credentials and request bodies from proxy logs. Keep the Compose listener reachable only through the trusted proxy. The `nala-keys` volume holds browser cookie keys and the OAuth signing and encryption keys. Preserve it across container replacements and keep it private. The PostgreSQL backup scripts back up database state. Restoring connections on a replacement host also requires the issuer keys and the same HTTPS origin.
+
 ### Update
 
 ```sh

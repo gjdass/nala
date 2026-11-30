@@ -101,8 +101,10 @@ public class AccountService(
             return new ChangePasswordResult.Invalid(errors);
         }
 
-        user.PasswordHash = hasher.Hash(command.NewPassword!);
-        await users.UpdateAsync(user, cancellationToken);
+        if (!await users.ReplacePasswordAsync(user, hasher.Hash(command.NewPassword!), cancellationToken))
+        {
+            return new ChangePasswordResult.Invalid(new Dictionary<string, string> { ["currentPassword"] = "incorrect" });
+        }
         await sessions.DeleteOthersAsync(user.Id, currentSessionId, cancellationToken);
         return new ChangePasswordResult.Changed();
     }

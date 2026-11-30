@@ -1,0 +1,28 @@
+@if (failed()) {
+  <p role="alert">{{ 'integrations.loadFailed' | transloco }}</p>
+} @else if (connections(); as rows) {
+  @if (rows.length) {
+    <mat-list>
+      @for (row of rows; track row.id) {
+        <mat-list-item>
+          <span matListItemTitle>{{ row.clientName }}</span>
+          <span matListItemLine>{{ row.familyName }}</span>
+          <button
+            mat-button
+            matListItemMeta
+            type="button"
+            [attr.aria-label]="'integrations.revokeTitle' | transloco: row"
+            [attr.data-testid]="'revoke-' + row.id"
+            (click)="revoke(row)"
+          >
+            {{ 'integrations.revoke' | transloco }}
+          </button>
+        </mat-list-item>
+      }
+    </mat-list>
+  } @else {
+    <p>{{ 'integrations.empty' | transloco }}</p>
+  }
+} @else {
+  <p role="status">{{ 'integrations.loading' | transloco }}</p>
+}

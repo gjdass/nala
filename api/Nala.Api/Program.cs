@@ -13,6 +13,7 @@ using Nala.Api.GrowthEntries;
 using Nala.Api.HealthEntries;
 using Nala.Api.Health;
 using Nala.Api.Invitations;
+using Nala.Api.Integrations;
 using Nala.Api.Live;
 using Nala.Api.Members;
 using Nala.Api.Sections;
@@ -45,11 +46,27 @@ builder.Services.AddNalaSectionPreferences();
 builder.Services.AddNalaTrends();
 builder.Services.AddSingleton(TimeProvider.System);
 
+var mcp = McpOptions.Load(builder.Configuration);
+builder.Services.AddSingleton(mcp);
+if (mcp.Enabled)
+{
+    builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+    builder.Logging.AddFilter("OpenIddict", LogLevel.Warning);
+    builder.Logging.AddFilter("ModelContextProtocol", LogLevel.Warning);
+    builder.Services.AddMcpOAuth(mcp);
+    builder.Services.AddMcpTransport();
+}
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
     scope.ServiceProvider.GetRequiredService<NalaDbContext>().Database.Migrate();
+}
+
+if (mcp.Enabled)
+{
+    app.UseMcpTransport(mcp);
 }
 
 app.UseAuthentication();
@@ -72,6 +89,10 @@ app.MapNalaInvitations();
 app.MapNalaMembers();
 app.MapNalaSectionPreferences();
 app.MapNalaTrends();
+if (mcp.Enabled)
+{
+    app.MapIntegrations();
+}
 
 app.Run();
 

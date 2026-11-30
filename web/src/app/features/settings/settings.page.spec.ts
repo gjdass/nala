@@ -16,6 +16,7 @@ import { MemberService } from '../../core/members/member.service';
 import { AccountResult, AuthState } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ThemeMode, ThemeService } from '../../core/theme/theme.service';
+import { IntegrationService } from '../../core/integrations/integration.service';
 import { SECTIONS, SectionDefinition } from '../../core/sections/section.models';
 import { SectionPreferencesService } from '../../core/sections/section-preferences.service';
 import { fakeSection } from '../../testing/fake-section';
@@ -102,6 +103,7 @@ describe('SettingsPage', () => {
         { provide: ThemeService, useValue: theme },
         { provide: MatSnackBar, useValue: snackBar },
         { provide: MatDialog, useValue: dialog },
+        { provide: IntegrationService, useValue: { list: () => of([]) } },
         { provide: SECTIONS, useValue: registered },
         {
           provide: SectionPreferencesService,
@@ -142,6 +144,13 @@ describe('SettingsPage', () => {
       en.settings.appearance.title,
     ]);
     expect(host().querySelector('nala-admin-users')).not.toBeNull();
+  });
+
+  it('shows integrations only when the server enables them', async () => {
+    expect(host().querySelector('nala-settings-integrations')).toBeNull();
+    auth.state.update((state) => ({ ...state!, integrationsEnabled: true }));
+    await fixture.whenStable();
+    expect(host().querySelector('nala-settings-integrations')).not.toBeNull();
   });
 
   it('hides the Admin section from a member', async () => {

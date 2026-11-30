@@ -144,3 +144,18 @@ describe('Dockerfiles', () => {
     assert.match(dockerfile, /--define NALA_COMMIT=/);
   });
 });
+
+describe('MCP deployment', () => {
+  it('enables MCP by default and persists issuer keys', () => {
+    const api = composeConfig().services.api;
+    assert.equal(api.environment.Mcp__Enabled, 'true');
+    assert.ok(api.volumes.some((volume) => api.environment.Mcp__KeyDirectory.startsWith(volume.target + '/')));
+  });
+
+  it('proxies discovery and keeps the MCP response unbuffered', () => {
+    const nginx = read('web/nginx.conf');
+    assert.match(nginx, /location [^\n]*\.well-known/);
+    assert.match(nginx, /location = \/api\/mcp\s*\{[^}]*proxy_buffering off;/);
+    assert.match(nginx, /location [^\n]*\/api\/oauth\/[^}]*access_log off;/);
+  });
+});

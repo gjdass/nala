@@ -863,5 +863,30 @@
       },
       "hint": "Indiquez le sexe de {{name}} dans son profil pour voir les centiles"
     }
+  },
+  "integrations": {
+    "title": "Intégrations connectées",
+    "empty": "Aucune intégration n’est connectée.",
+    "loading": "Chargement des intégrations…",
+    "loadFailed": "Impossible de charger les intégrations connectées.",
+    "revoke": "Révoquer",
+    "cancel": "Annuler",
+    "revokeTitle": "Révoquer l’accès de {{clientName}} à la famille {{familyName}}?",
+    "revokeText": "La révocation bloque les futures consultations de Nala. L’intégration peut conserver les données déjà récupérées.",
+    "revoked": "Accès révoqué.",
+    "revokeFailed": "Impossible de révoquer l’accès.",
+    "consent": {
+      "title": "Connecter {{client}} à Nala",
+      "account": "Compte connecté : {{name}} ({{email}}).",
+      "switchAccount": "Changer de compte",
+      "family": "Famille",
+      "chooseFamily": "Choisir une famille",
+      "coverage": "L’intégration peut consulter les données des bébés actuels et futurs de cette famille : profils, tétées et repas, sommeil, couches, lait tiré, croissance et santé, y compris les médicaments et la température.",
+      "noFamily": "Ce compte ne fait partie d’aucune famille.",
+      "signInPrompt": "Connectez-vous pour choisir la famille à partager.",
+      "allow": "Autoriser l’accès",
+      "deny": "Refuser",
+      "unavailable": "Cette demande n’est plus disponible. Relancez la connexion depuis l’intégration."
+    }
   }
 }

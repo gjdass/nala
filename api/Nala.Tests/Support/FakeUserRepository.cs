@@ -38,6 +38,13 @@ public class FakeUserRepository : IUserRepository
         return Task.CompletedTask;
     }
 
+    public async Task<bool> ReplacePasswordAsync(User user, string passwordHash, CancellationToken cancellationToken = default)
+    {
+        user.PasswordHash = passwordHash;
+        await UpdateAsync(user, cancellationToken);
+        return true;
+    }
+
     public Task<IReadOnlyList<User>> ListActiveAsync(CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<User>>(Users.Where(u => u.DeletedAt is null).ToList());
 

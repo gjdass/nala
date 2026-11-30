@@ -29,6 +29,7 @@ cd "$work"
 cp .env.example .env
 sed -i.bak "s/^NALA_HTTP_PORT=.*/NALA_HTTP_PORT=$port/" .env && rm .env.bak
 
+printf 'NALA_PUBLIC_URL=https://localhost:%s\n' "$port" >> .env
 docker compose -p "$project" up -d --build
 
 base="http://localhost:$port"
@@ -57,5 +58,35 @@ echo "ok: service worker manifest served"
 docker compose -p "$project" exec -T web sh -c "grep -lq \"$commit\" /usr/share/nginx/html/*.js" \
   || fail "the web build is not stamped with commit $commit"
 echo "ok: web build stamped with commit $commit"
+
+# nginx sees the same Host and scheme header as it would behind the HTTPS terminator.
+https_proxy=(-H 'X-Forwarded-Proto: https')
+metadata="$(curl -fsS "${https_proxy[@]}" "$base/.well-known/oauth-protected-resource/api/mcp")"
+grep -Fq "https://localhost:$port/api/mcp" <<<"$metadata" || fail "MCP resource discovery advertises the wrong URL"
+issuer="$(curl -fsS "${https_proxy[@]}" "$base/.well-known/oauth-authorization-server")"
+grep -Fq "https://localhost:$port/api/oauth/token" <<<"$issuer" || fail "OAuth discovery advertises the wrong token endpoint"
+jwks="$(curl -fsS "${https_proxy[@]}" "$base/.well-known/jwks")"
+grep -q '"keys"' <<<"$jwks" || fail "OAuth signing keys were not served"
+challenge="$(curl -sS "${https_proxy[@]}" -D - -o /dev/null "$base/api/mcp")"
+grep -q ' 401 ' <<<"$challenge" || fail "MCP did not require a token"
+grep -iq 'www-authenticate: .*resource_metadata=' <<<"$challenge" || fail "MCP response did not advertise discovery"
+curl -fsS -D - -o /dev/null "$base/integrations/consent" | grep -iq 'content-security-policy:.*frame-ancestors' \
+  || fail "consent shell is missing its frame policy"
+echo "ok: MCP discovery and challenge through nginx"
+
+NALA_MCP_ENABLED=false docker compose -p "$project" up -d --no-deps api
+disabled=""
+for _ in $(seq 1 30); do
+  disabled="$(curl -fsS "$base/api/auth/state" 2>/dev/null || true)"
+  if grep -q '"setupRequired":true' <<<"$disabled" && ! grep -q '"integrationsEnabled":true' <<<"$disabled"; then
+    break
+  fi
+  sleep 2
+done
+grep -q '"setupRequired":true' <<<"$disabled" || fail "browser auth state is unavailable when MCP is disabled"
+! grep -q '"integrationsEnabled":true' <<<"$disabled" || fail "the MCP setting did not disable the feature"
+disabled_status="$(curl -sS "${https_proxy[@]}" -o /dev/null -w '%{http_code}' "$base/.well-known/oauth-protected-resource/api/mcp")"
+[ "$disabled_status" != 200 ] || fail "disabled MCP still served discovery"
+echo "ok: browser auth remains available when MCP is disabled"
 
 echo "Smoke test passed"

@@ -29,6 +29,7 @@ import { AdminUsersComponent } from './admin-users/admin-users.component';
 import { DeleteAccountDialogComponent } from './delete-account-dialog/delete-account-dialog.component';
 import { SettingsBabiesComponent } from './settings-babies/settings-babies.component';
 import { SettingsFamilyComponent } from './settings-family/settings-family.component';
+import { SettingsIntegrationsComponent } from './settings-integrations/settings-integrations.component';
 import { SettingsInvitationsComponent } from './settings-invitations/settings-invitations.component';
 import { SettingsMembersComponent } from './settings-members/settings-members.component';
 import { SettingsSectionsComponent } from './settings-sections/settings-sections.component';
@@ -47,6 +48,7 @@ const SNACK_DURATION = 3000;
     ReactiveFormsModule,
     SettingsBabiesComponent,
     SettingsFamilyComponent,
+    SettingsIntegrationsComponent,
     SettingsInvitationsComponent,
     SettingsMembersComponent,
     SettingsSectionComponent,
@@ -72,6 +74,9 @@ export class SettingsPage {
   protected readonly langs = LANGS;
   protected readonly themeModes = THEME_MODES;
   protected readonly language = computed(() => this.auth.state()?.user?.language);
+  protected readonly integrationsEnabled = computed(
+    () => this.auth.state()?.integrationsEnabled === true,
+  );
   protected readonly isAdmin = computed(() => this.auth.state()?.user?.isAdmin ?? false);
   protected readonly themeMode = this.theme.mode;
   protected readonly commit = COMMIT;

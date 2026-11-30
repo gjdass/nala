@@ -863,5 +863,30 @@
       },
       "hint": "Set {{name}}'s sex in the baby profile to see percentiles"
     }
+  },
+  "integrations": {
+    "title": "Connected integrations",
+    "empty": "No integrations are connected.",
+    "loading": "Loading integrations…",
+    "loadFailed": "Could not load the connected integrations.",
+    "revoke": "Revoke",
+    "cancel": "Cancel",
+    "revokeTitle": "Revoke {{clientName}} access to {{familyName}}?",
+    "revokeText": "Revoking access stops future reads from Nala. The integration may keep data it has already retrieved.",
+    "revoked": "Access revoked.",
+    "revokeFailed": "Could not revoke access.",
+    "consent": {
+      "title": "Connect {{client}} to Nala",
+      "account": "Signed in as {{name}} ({{email}}).",
+      "switchAccount": "Switch account",
+      "family": "Family",
+      "chooseFamily": "Choose a family",
+      "coverage": "This lets the integration read records for all current and future babies in this family. It covers profiles, feed, sleep, diaper, pump, growth and health records, including medication and temperature.",
+      "noFamily": "This account does not belong to a family.",
+      "signInPrompt": "Log in to choose the family you want to share.",
+      "allow": "Allow access",
+      "deny": "Deny",
+      "unavailable": "This request is no longer available. Start again from the integration."
+    }
   }
 }
