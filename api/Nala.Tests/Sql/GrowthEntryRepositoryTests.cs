@@ -90,10 +90,10 @@ public class GrowthEntryRepositoryTests
         return growthEntry;
     }
 
-    private async Task<IReadOnlyList<GrowthEntryDetails>> ListAsync(Baby? baby = null, GrowthEntryCursor? after = null, int limit = 50)
+    private async Task<IReadOnlyList<GrowthEntryDetails>> ListAsync(Baby? baby = null, GrowthEntryCursor? after = null, int limit = 50, EntryRange<DateOnly>? range = null)
     {
         await using var db = _db();
-        return await new GrowthEntryRepository(db).ListAsync((baby ?? _lea).Id, after, limit);
+        return await new GrowthEntryRepository(db).ListAsync((baby ?? _lea).Id, after, limit, range: range);
     }
 
     private async Task<GrowthLatest> LatestAsync(Baby? baby = null)
@@ -104,6 +104,21 @@ public class GrowthEntryRepositoryTests
 
     private static GrowthEntryCursor CursorOf(GrowthEntryDetails entry) =>
         new(entry.GrowthEntry.Date, entry.GrowthEntry.CreatedAt, entry.GrowthEntry.Id);
+
+    [Test]
+    public async Task BoundedHistoryFiltersBeforePaging()
+    {
+        await AddAsync(day: 19);
+        var one = await AddAsync(day: 20);
+        var two = await AddAsync(day: 20);
+        await AddAsync(day: 21);
+        var range = new EntryRange<DateOnly>(new DateOnly(2026, 9, 20), new DateOnly(2026, 9, 21));
+
+        var first = (await ListAsync(limit: 1, range: range)).Single();
+        var second = (await ListAsync(after: CursorOf(first), range: range)).Single();
+
+        Assert.That(new[] { first.GrowthEntry.Id, second.GrowthEntry.Id }, Is.EquivalentTo(new[] { one.Id, two.Id }));
+    }
 
     [Test]
     public async Task Added_growth_entry_is_read_back_with_every_field_and_the_names()

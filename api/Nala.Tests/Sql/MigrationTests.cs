@@ -1,5 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Nala.Core.Auth;
 using Nala.Core.Babies;
+using Nala.Core.Diapers;
+using Nala.Core.GrowthEntries;
+using Nala.Core.Pumps;
+using Nala.Core.Sleeps;
 using Nala.Core.Families;
 using Nala.Core.Invitations;
 using Nala.Core.Feeds;
@@ -15,6 +20,140 @@ namespace Nala.Tests.Sql;
 public class MigrationTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);
+
+    [Test]
+    public async Task IntegrationUpgradePreservesExistingData()
+    {
+        var context = await TestDatabase.CreateAsync("20261010223223_RemoveUserDisabled");
+        var caregiver = Guid.NewGuid();
+        var family = Guid.NewGuid();
+        var baby = Guid.NewGuid();
+        string[] tables = ["users", "sessions", "families", "family_memberships", "babies", "invitations", "password_reset_tokens",
+            "feeds", "sleeps", "diapers", "pumps", "growth_entries", "health_entries"];
+
+        await using var db = context();
+        db.AddRange(
+            new User
+            {
+                Id = caregiver,
+                Email = "parent@example.test",
+                DisplayName = "Parent",
+                PasswordHash = "synthetic-hash",
+                PreferredLanguage = "fr",
+                IsAdmin = true,
+                CreatedAt = Now
+            },
+            new Session { Id = Guid.NewGuid(), UserId = caregiver, CreatedAt = Now, LastSeenAt = Now },
+            new Family { Id = family, Name = "Synthetic family", CreatedByUserId = caregiver, CreatedAt = Now },
+            new Membership { FamilyId = family, UserId = caregiver, Role = FamilyRole.Admin, JoinedAt = Now },
+            new Baby
+            {
+                Id = baby,
+                FamilyId = family,
+                Name = "Synthetic baby",
+                BirthDate = new DateOnly(2026, 9, 1),
+                CreatedByUserId = caregiver,
+                CreatedAt = Now,
+                UpdatedAt = Now
+            },
+            new Invitation
+            {
+                Id = Guid.NewGuid(),
+                FamilyId = family,
+                TokenHash = "pending-invitation-hash",
+                CreatedByUserId = caregiver,
+                CreatedAt = Now,
+                ExpiresAt = Now.AddDays(7)
+            },
+            new PasswordResetToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = caregiver,
+                TokenHash = "pending-reset-hash",
+                CreatedAt = Now,
+                ExpiresAt = Now.AddHours(1)
+            },
+            new Feed
+            {
+                Id = Guid.NewGuid(),
+                BabyId = baby,
+                Kind = FeedKind.Bottle,
+                StartTime = Now,
+                MilkType = MilkType.Formula,
+                AmountMl = 100,
+                LoggedByUserId = caregiver,
+                UpdatedByUserId = caregiver,
+                CreatedAt = Now,
+                UpdatedAt = Now
+            },
+            new Sleep
+            {
+                Id = Guid.NewGuid(),
+                BabyId = baby,
+                StartTime = Now,
+                LoggedByUserId = caregiver,
+                UpdatedByUserId = caregiver,
+                CreatedAt = Now,
+                UpdatedAt = Now
+            },
+            new Diaper
+            {
+                Id = Guid.NewGuid(),
+                BabyId = baby,
+                Time = Now,
+                Dirty = true,
+                LoggedByUserId = caregiver,
+                UpdatedByUserId = caregiver,
+                CreatedAt = Now,
+                UpdatedAt = Now
+            },
+            new Pump
+            {
+                Id = Guid.NewGuid(),
+                BabyId = baby,
+                StartTime = Now,
+                LeftMl = 0,
+                LoggedByUserId = caregiver,
+                UpdatedByUserId = caregiver,
+                CreatedAt = Now,
+                UpdatedAt = Now
+            },
+            new GrowthEntry
+            {
+                Id = Guid.NewGuid(),
+                BabyId = baby,
+                Date = new DateOnly(2026, 9, 15),
+                Kind = GrowthKind.Measurement,
+                WeightG = 4200,
+                LoggedByUserId = caregiver,
+                UpdatedByUserId = caregiver,
+                CreatedAt = Now,
+                UpdatedAt = Now
+            },
+            new HealthEntry
+            {
+                Id = Guid.NewGuid(),
+                BabyId = baby,
+                Time = Now,
+                Temperature = 37.5m,
+                LoggedByUserId = caregiver,
+                UpdatedByUserId = caregiver,
+                CreatedAt = Now,
+                UpdatedAt = Now
+            });
+        await db.SaveChangesAsync();
+
+        async Task<string[]> SnapshotAsync() => await db.Database.SqlQuery<string>($"""
+            SELECT query_to_xml(format('SELECT * FROM public.%I', name), true, false, '')::text AS "Value"
+            FROM unnest({tables}) WITH ORDINALITY AS names(name, position)
+            ORDER BY position
+            """).ToArrayAsync();
+
+        var before = await SnapshotAsync();
+        await db.Database.MigrateAsync();
+        Assert.That((await db.Database.GetAppliedMigrationsAsync()).Last(), Does.EndWith("_AddIntegrationGrants"));
+        Assert.That(await SnapshotAsync(), Is.EqualTo(before));
+    }
 
     [Test]
     public void Initial_migration_exists()

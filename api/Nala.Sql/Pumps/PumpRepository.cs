@@ -29,9 +29,14 @@ public class PumpRepository(NalaDbContext db) : IPumpRepository
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PumpEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PumpEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var pumps = db.Set<Pump>().Where(p => p.BabyId == babyId);
+        if (range is not null)
+        {
+            pumps = pumps.Where(p => p.StartTime >= range.From && p.StartTime < range.To);
+        }
+
         if (after is not null)
         {
             // Row comparison, so sessions sharing a start time are paged by id without gaps or repeats.
@@ -43,10 +48,12 @@ public class PumpRepository(NalaDbContext db) : IPumpRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Pump>> ListStartingInAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
-        await db.Set<Pump>().AsNoTracking()
-            .Where(p => p.BabyId == babyId && p.StartTime >= from && p.StartTime < to)
-            .ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<Pump>> ListStartingInAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null)
+    {
+        var query = db.Set<Pump>().AsNoTracking()
+            .Where(p => p.BabyId == babyId && p.StartTime >= from && p.StartTime < to);
+        return await (maxRows is { } limit ? query.Take(limit) : query).ToListAsync(cancellationToken);
+    }
 
     public Task<PumpEntry?> GetLiveAsync(Guid babyId, CancellationToken cancellationToken = default) =>
         Entries(Live().Where(p => p.BabyId == babyId)).FirstOrDefaultAsync(cancellationToken);

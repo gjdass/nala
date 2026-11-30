@@ -17,7 +17,7 @@ public interface IHealthEntryRepository
     Task DeleteAsync(HealthEntry healthEntry, CancellationToken cancellationToken = default);
 
     /// <summary>The baby's health entries, newest first (time, then id, both descending), after <paramref name="after"/> when given.</summary>
-    Task<IReadOnlyList<HealthEntryDetails>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<HealthEntryDetails>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null);
 
     /// <summary>
     /// The baby's <paramref name="limit"/> most recently given names, distinct whatever their case, most recent first

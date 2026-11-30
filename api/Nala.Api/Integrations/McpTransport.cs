@@ -58,7 +58,14 @@ internal static class McpTransport
     {
         services.AddScoped<IntegrationGrantService>();
         services.AddSingleton<ConsentTickets>();
+        services.AddSingleton<McpGrantLimiter>();
+        services.AddScoped<McpToolPolicy>();
         services.AddMcpServer().WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
-            .WithTools<ListBabiesTool>();
+            .WithRequestFilters(filters => filters.AddCallToolFilter(next =>
+                (context, cancellationToken) => McpToolPolicy.FilterAsync(context, next, cancellationToken)))
+            .WithTools<ListBabiesTool>(McpToolPolicy.Json)
+            .WithTools<McpProfileTool>(McpToolPolicy.Json)
+            .WithTools<McpHistoryTools>(McpToolPolicy.Json)
+            .WithTools<McpTrendTools>(McpToolPolicy.Json);
     }
 }

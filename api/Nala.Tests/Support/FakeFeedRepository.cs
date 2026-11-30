@@ -30,9 +30,10 @@ public class FakeFeedRepository : IFeedRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
         Task.FromResult<IReadOnlyList<FeedEntry>>(Feeds
             .Where(f => f.BabyId == babyId)
+            .Where(f => range is null || (f.StartTime >= range.From && f.StartTime < range.To))
             .Where(f => after is null || f.StartTime < after.StartTime || (f.StartTime == after.StartTime && f.Id.CompareTo(after.Id) < 0))
             .OrderByDescending(f => f.StartTime)
             .ThenByDescending(f => f.Id)
@@ -68,9 +69,10 @@ public class FakeFeedRepository : IFeedRepository
         Feeds.Where(f => f.BabyId == babyId && f.Kind == FeedKind.Breastfeed).OrderByDescending(f => f.StartTime);
 
     public Task<IReadOnlyList<Feed>> ListForTrendsAsync(
-        Guid babyId, DateTimeOffset startingFrom, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
+        Guid babyId, DateTimeOffset startingFrom, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null) =>
         Task.FromResult<IReadOnlyList<Feed>>(Feeds
             .Where(f => f.BabyId == babyId && f.StartTime < to
                 && (f.StartTime >= startingFrom || (f.Kind == FeedKind.Breastfeed && (f.EndTime is null || f.EndTime > from))))
+            .Take(maxRows ?? int.MaxValue)
             .ToList());
 }

@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OpenIddict.Validation;
+using Nala.Core.Babies;
+using Nala.Sql;
+using Nala.Sql.Babies;
 using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
@@ -35,6 +38,12 @@ public partial class McpAuthorizationTests
         factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
         {
             Time = clock,
+            ServiceOverrides = services =>
+            {
+                if (TestContext.CurrentContext.Test.Name == nameof(ConcurrentCallsAreBoundedPerGrant))
+                    services.AddScoped<IBabyRepository>(sp => new BlockingBabyRepository(
+                        new BabyRepository(sp.GetRequiredService<NalaDbContext>()), babyReadGate));
+            },
             Settings = new Dictionary<string, string?>
             {
                 ["Nala:PublicUrl"] = Origin,

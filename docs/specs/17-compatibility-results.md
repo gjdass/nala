@@ -76,4 +76,10 @@ The first ChatGPT browser attempt returned 400 on consent submission after a pri
 
 After the surface checks, the HTTPS trial's `/api/trial/revoke` endpoint returned HTTP 204. A read with a previously issued access token returned HTTP 401, and refreshing with the previously issued refresh token returned `invalid_grant`. The connected ChatGPT tool had returned `synthetic-record` before revocation and requested authentication on the first call afterward. The tester confirmed that Claude also asked to reconnect on the first read after revocation.
 
-The main connector criterion in spec 17 stays open until slice 3 repeats the supported flows against Nala consent and synthetic Nala records.
+## Nala rollout rehearsal
+
+The populated Compose rehearsal upgraded the pre-slice-2 release, preserved accounts, password hashes, families, memberships, babies, activity records and pending links, and served browser requests after rollback to that release on the upgraded schema. The pre-upgrade cookie continued to authenticate browser and live requests across restart and container replacement with the same keys. Turning off MCP suspended reads and turning it back on restored only the active grant. The same-version PostgreSQL backup and restore preserved the seeded data and active grant. The rehearsal uses the existing backup scripts.
+
+A scripted client also used both published OAuth registrations against an isolated Nala instance through a temporary HTTPS tunnel. It verified discovery, signed-out consent review, sign-in, authorization-code exchange with S256, the expected redirect URI, and reads of seeded profile, feed, health and trend data. With the Claude registration it also verified that the consent review reflected a different signed-in synthetic caregiver before switching to the intended account. Both registrations refreshed successfully. After revocation the issued access token received HTTP 401 and the refresh token returned `invalid_grant`.
+
+ChatGPT and Claude in-product checks with the Nala connector, including automatic refresh and the supported desktop and mobile surfaces, remain open. The installed-PWA startup and offline replay rehearsal also remains open.

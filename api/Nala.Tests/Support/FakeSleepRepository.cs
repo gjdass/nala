@@ -30,9 +30,10 @@ public class FakeSleepRepository : ISleepRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
         Task.FromResult<IReadOnlyList<SleepEntry>>(Sleeps
             .Where(s => s.BabyId == babyId)
+            .Where(s => range is null || (s.StartTime >= range.From && s.StartTime < range.To))
             .Where(s => after is null || s.StartTime < after.StartTime || (s.StartTime == after.StartTime && s.Id.CompareTo(after.Id) < 0))
             .OrderByDescending(s => s.StartTime)
             .ThenByDescending(s => s.Id)
@@ -40,9 +41,10 @@ public class FakeSleepRepository : ISleepRepository
             .Select(ToEntry)
             .ToList());
 
-    public Task<IReadOnlyList<Sleep>> ListOverlappingAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<Sleep>> ListOverlappingAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null) =>
         Task.FromResult<IReadOnlyList<Sleep>>(Sleeps
             .Where(s => s.BabyId == babyId && s.StartTime < to && (s.EndTime is null || s.EndTime > from))
+            .Take(maxRows ?? int.MaxValue)
             .ToList());
 
     public Task<SleepEntry?> GetLiveAsync(Guid babyId, CancellationToken cancellationToken = default) =>

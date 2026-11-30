@@ -29,9 +29,14 @@ public class FeedRepository(NalaDbContext db) : IFeedRepository
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var feeds = db.Set<Feed>().Where(f => f.BabyId == babyId);
+        if (range is not null)
+        {
+            feeds = feeds.Where(f => f.StartTime >= range.From && f.StartTime < range.To);
+        }
+
         if (after is not null)
         {
             // Row comparison, so feeds sharing a start time are paged by id without gaps or repeats.
@@ -90,10 +95,12 @@ public class FeedRepository(NalaDbContext db) : IFeedRepository
             .ThenByDescending(f => f.Id);
 
     public async Task<IReadOnlyList<Feed>> ListForTrendsAsync(
-        Guid babyId, DateTimeOffset startingFrom, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
-        await db.Set<Feed>().AsNoTracking()
+        Guid babyId, DateTimeOffset startingFrom, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null)
+    {
+        var query = db.Set<Feed>().AsNoTracking()
             .Include(f => f.Segments.OrderBy(s => s.StartedAt))
             .Where(f => f.BabyId == babyId && f.StartTime < to
-                && (f.StartTime >= startingFrom || (f.Kind == FeedKind.Breastfeed && (f.EndTime == null || f.EndTime > from))))
-            .ToListAsync(cancellationToken);
+                && (f.StartTime >= startingFrom || (f.Kind == FeedKind.Breastfeed && (f.EndTime == null || f.EndTime > from))));
+        return await (maxRows is { } limit ? query.Take(limit) : query).ToListAsync(cancellationToken);
+    }
 }

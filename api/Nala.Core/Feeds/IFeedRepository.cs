@@ -17,7 +17,7 @@ public interface IFeedRepository
     Task DeleteAsync(Feed feed, CancellationToken cancellationToken = default);
 
     /// <summary>The baby's feeds, live ones included, newest first (start time, then id, both descending), after <paramref name="after"/> when given.</summary>
-    Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null);
 
     Task<BottleDefaults> GetBottleDefaultsAsync(Guid babyId, CancellationToken cancellationToken = default);
 
@@ -35,5 +35,5 @@ public interface IFeedRepository
     /// at or after <paramref name="startingFrom"/> or breastfeeds still live or ending after <paramref name="from"/>.
     /// </summary>
     Task<IReadOnlyList<Feed>> ListForTrendsAsync(
-        Guid babyId, DateTimeOffset startingFrom, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);
+        Guid babyId, DateTimeOffset startingFrom, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null);
 }

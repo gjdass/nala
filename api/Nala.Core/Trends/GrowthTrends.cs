@@ -22,4 +22,6 @@ public abstract record GrowthTrendResult
     public sealed record Invalid(IReadOnlyDictionary<string, string> Errors) : GrowthTrendResult;
 
     public sealed record BabyNotFound : GrowthTrendResult;
+
+    public sealed record LimitExceeded : GrowthTrendResult;
 }

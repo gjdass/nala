@@ -29,9 +29,14 @@ public class SleepRepository(NalaDbContext db) : ISleepRepository
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var sleeps = db.Set<Sleep>().Where(s => s.BabyId == babyId);
+        if (range is not null)
+        {
+            sleeps = sleeps.Where(s => s.StartTime >= range.From && s.StartTime < range.To);
+        }
+
         if (after is not null)
         {
             // Row comparison, so sleeps sharing a start time are paged by id without gaps or repeats.
@@ -43,10 +48,12 @@ public class SleepRepository(NalaDbContext db) : ISleepRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<Sleep>> ListOverlappingAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default) =>
-        await db.Set<Sleep>().AsNoTracking()
-            .Where(s => s.BabyId == babyId && s.StartTime < to && (s.EndTime == null || s.EndTime > from))
-            .ToListAsync(cancellationToken);
+    public async Task<IReadOnlyList<Sleep>> ListOverlappingAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null)
+    {
+        var query = db.Set<Sleep>().AsNoTracking()
+            .Where(s => s.BabyId == babyId && s.StartTime < to && (s.EndTime == null || s.EndTime > from));
+        return await (maxRows is { } limit ? query.Take(limit) : query).ToListAsync(cancellationToken);
+    }
 
     public Task<SleepEntry?> GetLiveAsync(Guid babyId, CancellationToken cancellationToken = default) =>
         Entries(Live().Where(s => s.BabyId == babyId)).FirstOrDefaultAsync(cancellationToken);

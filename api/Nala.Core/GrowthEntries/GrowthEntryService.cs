@@ -138,7 +138,7 @@ public class GrowthEntryService(IGrowthEntryRepository growthEntries, FamilyAcce
     }
 
     /// <summary>One page of the baby's growth entries, newest date first, then newest created (see <see cref="EntryPaging"/>).</summary>
-    public async Task<ListGrowthEntriesResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    public async Task<ListGrowthEntriesResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default, EntryRange<DateOnly>? range = null)
     {
         GrowthEntryCursor? after = null;
         if (cursor is not null && (after = GrowthEntryCursor.TryDecode(cursor)) is null)
@@ -153,7 +153,7 @@ public class GrowthEntryService(IGrowthEntryRepository growthEntries, FamilyAcce
 
         var size = EntryPaging.Size(limit);
         var (page, next) = EntryPaging.Split(
-            await growthEntries.ListAsync(babyId, after, size + 1, cancellationToken),
+            await growthEntries.ListAsync(babyId, after, size + 1, cancellationToken, range),
             size,
             e => new GrowthEntryCursor(e.GrowthEntry.Date, e.GrowthEntry.CreatedAt, e.GrowthEntry.Id).Encode());
         return new ListGrowthEntriesResult.Page(page, next);

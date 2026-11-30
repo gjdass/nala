@@ -29,9 +29,14 @@ public class HealthEntryRepository(NalaDbContext db) : IHealthEntryRepository
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<HealthEntryDetails>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<HealthEntryDetails>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var healthEntries = db.Set<HealthEntry>().Where(m => m.BabyId == babyId);
+        if (range is not null)
+        {
+            healthEntries = healthEntries.Where(m => m.Time >= range.From && m.Time < range.To);
+        }
+
         if (after is not null)
         {
             // Row comparison, so health entries sharing a time are paged by id without gaps or repeats.

@@ -20,6 +20,10 @@ public sealed record TrendRange(DateOnly From, DateOnly To, TimeZoneInfo Zone)
     public static TrendRange? Parse(string? from, string? to, string? tz, Dictionary<string, string> errors)
     {
         var dates = ParseDates(from, to, errors);
+        if (dates?.From == DateOnly.MinValue)
+            errors["from"] = "invalid";
+        if (dates?.To == DateOnly.MaxValue)
+            errors["to"] = "invalid";
 
         TimeZoneInfo? zone = null;
         if (string.IsNullOrWhiteSpace(tz))

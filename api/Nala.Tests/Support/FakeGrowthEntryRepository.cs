@@ -30,8 +30,9 @@ public class FakeGrowthEntryRepository : IGrowthEntryRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<GrowthEntryDetails>> ListAsync(Guid babyId, GrowthEntryCursor? after, int limit, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<GrowthEntryDetails>> ListAsync(Guid babyId, GrowthEntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateOnly>? range = null) =>
         Task.FromResult<IReadOnlyList<GrowthEntryDetails>>(Newest(babyId)
+            .Where(g => range is null || (g.Date >= range.From && g.Date < range.To))
             .Where(g => after is null || Compare(g, after) < 0)
             .Take(limit)
             .Select(ToEntry)
@@ -46,13 +47,13 @@ public class FakeGrowthEntryRepository : IGrowthEntryRepository
             entries.Where(g => g.HeadCircumferenceCm is not null).Select(g => new LatestMeasure(g.HeadCircumferenceCm!.Value, g.Date, false)).FirstOrDefault()));
     }
 
-    public Task<IReadOnlyList<GrowthEntry>> ListDatedInAsync(Guid babyId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<GrowthEntry>> ListDatedInAsync(Guid babyId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default, int? maxRows = null) =>
         Task.FromResult<IReadOnlyList<GrowthEntry>>(GrowthEntries
             .Where(g => g.BabyId == babyId && g.Date >= from && g.Date <= to)
             .OrderBy(g => g.Date)
             .ThenBy(g => g.CreatedAt)
             .ThenBy(g => g.Id)
-            .ToList());
+            .Take(maxRows ?? int.MaxValue).ToList());
 
     private IEnumerable<GrowthEntry> Newest(Guid babyId) => GrowthEntries
         .Where(g => g.BabyId == babyId)

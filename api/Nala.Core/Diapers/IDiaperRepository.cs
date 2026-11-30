@@ -17,8 +17,8 @@ public interface IDiaperRepository
     Task DeleteAsync(Diaper diaper, CancellationToken cancellationToken = default);
 
     /// <summary>The baby's diapers, newest first (time, then id, both descending), after <paramref name="after"/> when given.</summary>
-    Task<IReadOnlyList<DiaperEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<DiaperEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null);
 
     /// <summary>The baby's diapers timed in [<paramref name="from"/>, <paramref name="to"/>).</summary>
-    Task<IReadOnlyList<Diaper>> ListInWindowAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Diaper>> ListInWindowAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null);
 }

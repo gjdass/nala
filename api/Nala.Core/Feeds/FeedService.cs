@@ -185,7 +185,7 @@ public class FeedService(IFeedRepository feeds, FamilyAccess access, TimeProvide
     /// One page of the baby's feeds, newest first. <paramref name="limit"/> defaults to <see cref="DefaultPageSize"/> and is
     /// kept within 1–<see cref="MaxPageSize"/>.
     /// </summary>
-    public async Task<ListFeedsResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    public async Task<ListFeedsResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         EntryCursor? after = null;
         if (cursor is not null && (after = EntryCursor.TryDecode(cursor)) is null)
@@ -202,7 +202,7 @@ public class FeedService(IFeedRepository feeds, FamilyAccess access, TimeProvide
 
         // One more than asked tells whether another page follows.
         var (page, next) = EntryPaging.Split(
-            await feeds.ListAsync(babyId, after, size + 1, cancellationToken), size, e => new EntryCursor(e.Feed.StartTime, e.Feed.Id));
+            await feeds.ListAsync(babyId, after, size + 1, cancellationToken, range), size, e => new EntryCursor(e.Feed.StartTime, e.Feed.Id));
         return new ListFeedsResult.Page(page, next);
     }
 

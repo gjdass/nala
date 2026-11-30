@@ -135,7 +135,7 @@ public class PumpService(IPumpRepository pumps, FamilyAccess access, TimeProvide
     }
 
     /// <summary>One page of the baby's sessions, newest first (see <see cref="EntryPaging"/>).</summary>
-    public async Task<ListPumpsResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    public async Task<ListPumpsResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         EntryCursor? after = null;
         if (cursor is not null && (after = EntryCursor.TryDecode(cursor)) is null)
@@ -150,7 +150,7 @@ public class PumpService(IPumpRepository pumps, FamilyAccess access, TimeProvide
 
         var size = EntryPaging.Size(limit);
         var (page, next) = EntryPaging.Split(
-            await pumps.ListAsync(babyId, after, size + 1, cancellationToken), size, e => new EntryCursor(e.Pump.StartTime, e.Pump.Id));
+            await pumps.ListAsync(babyId, after, size + 1, cancellationToken, range), size, e => new EntryCursor(e.Pump.StartTime, e.Pump.Id));
         return new ListPumpsResult.Page(page, next);
     }
 

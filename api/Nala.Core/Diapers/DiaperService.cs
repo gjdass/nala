@@ -121,7 +121,7 @@ public class DiaperService(IDiaperRepository diapers, FamilyAccess access, TimeP
     }
 
     /// <summary>One page of the baby's diapers, newest first (see <see cref="EntryPaging"/>).</summary>
-    public async Task<ListDiapersResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    public async Task<ListDiapersResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         EntryCursor? after = null;
         if (cursor is not null && (after = EntryCursor.TryDecode(cursor)) is null)
@@ -136,7 +136,7 @@ public class DiaperService(IDiaperRepository diapers, FamilyAccess access, TimeP
 
         var size = EntryPaging.Size(limit);
         var (page, next) = EntryPaging.Split(
-            await diapers.ListAsync(babyId, after, size + 1, cancellationToken), size, e => new EntryCursor(e.Diaper.Time, e.Diaper.Id));
+            await diapers.ListAsync(babyId, after, size + 1, cancellationToken, range), size, e => new EntryCursor(e.Diaper.Time, e.Diaper.Id));
         return new ListDiapersResult.Page(page, next);
     }
 

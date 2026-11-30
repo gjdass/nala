@@ -80,10 +80,25 @@ public class SleepRepositoryTests
         return sleep;
     }
 
-    private async Task<IReadOnlyList<SleepEntry>> ListAsync(Baby? baby = null, EntryCursor? after = null, int limit = 50)
+    private async Task<IReadOnlyList<SleepEntry>> ListAsync(Baby? baby = null, EntryCursor? after = null, int limit = 50, EntryRange<DateTimeOffset>? range = null)
     {
         await using var db = _db();
-        return await new SleepRepository(db).ListAsync((baby ?? _lea).Id, after, limit);
+        return await new SleepRepository(db).ListAsync((baby ?? _lea).Id, after, limit, range: range);
+    }
+
+    [Test]
+    public async Task BoundedHistoryFiltersBeforePaging()
+    {
+        await AddAsync(startTime: Now.AddHours(-1));
+        var one = await AddAsync(startTime: Now);
+        var two = await AddAsync(startTime: Now);
+        await AddAsync(startTime: Now.AddHours(1));
+        var range = new EntryRange<DateTimeOffset>(Now, Now.AddHours(1));
+
+        var first = (await ListAsync(limit: 1, range: range)).Single();
+        var second = (await ListAsync(after: new EntryCursor(first.Sleep.StartTime, first.Sleep.Id), range: range)).Single();
+
+        Assert.That(new[] { first.Sleep.Id, second.Sleep.Id }, Is.EquivalentTo(new[] { one.Id, two.Id }));
     }
 
     [Test]

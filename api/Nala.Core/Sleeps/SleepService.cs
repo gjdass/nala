@@ -131,7 +131,7 @@ public class SleepService(ISleepRepository sleeps, FamilyAccess access, TimeProv
     }
 
     /// <summary>One page of the baby's sleeps, newest first (see <see cref="EntryPaging"/>).</summary>
-    public async Task<ListSleepsResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    public async Task<ListSleepsResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         EntryCursor? after = null;
         if (cursor is not null && (after = EntryCursor.TryDecode(cursor)) is null)
@@ -146,7 +146,7 @@ public class SleepService(ISleepRepository sleeps, FamilyAccess access, TimeProv
 
         var size = EntryPaging.Size(limit);
         var (page, next) = EntryPaging.Split(
-            await sleeps.ListAsync(babyId, after, size + 1, cancellationToken), size, e => new EntryCursor(e.Sleep.StartTime, e.Sleep.Id));
+            await sleeps.ListAsync(babyId, after, size + 1, cancellationToken, range), size, e => new EntryCursor(e.Sleep.StartTime, e.Sleep.Id));
         return new ListSleepsResult.Page(page, next);
     }
 

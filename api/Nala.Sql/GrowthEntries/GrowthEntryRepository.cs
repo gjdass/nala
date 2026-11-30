@@ -30,9 +30,14 @@ public class GrowthEntryRepository(NalaDbContext db) : IGrowthEntryRepository
     }
 
     public async Task<IReadOnlyList<GrowthEntryDetails>> ListAsync(
-        Guid babyId, GrowthEntryCursor? after, int limit, CancellationToken cancellationToken = default)
+        Guid babyId, GrowthEntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateOnly>? range = null)
     {
         var growthEntries = db.Set<GrowthEntry>().Where(g => g.BabyId == babyId);
+        if (range is not null)
+        {
+            growthEntries = growthEntries.Where(g => g.Date >= range.From && g.Date < range.To);
+        }
+
         if (after is not null)
         {
             // Row comparison, so entries sharing a date and creation time are paged by id without gaps or repeats.
@@ -43,11 +48,13 @@ public class GrowthEntryRepository(NalaDbContext db) : IGrowthEntryRepository
         return await Entries(Newest(growthEntries).Take(limit)).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<GrowthEntry>> ListDatedInAsync(Guid babyId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default) =>
-        await db.Set<GrowthEntry>().AsNoTracking()
+    public async Task<IReadOnlyList<GrowthEntry>> ListDatedInAsync(Guid babyId, DateOnly from, DateOnly to, CancellationToken cancellationToken = default, int? maxRows = null)
+    {
+        var query = db.Set<GrowthEntry>().AsNoTracking()
             .Where(g => g.BabyId == babyId && g.Date >= from && g.Date <= to)
-            .OrderBy(g => g.Date).ThenBy(g => g.CreatedAt).ThenBy(g => g.Id)
-            .ToListAsync(cancellationToken);
+            .OrderBy(g => g.Date).ThenBy(g => g.CreatedAt).ThenBy(g => g.Id);
+        return await (maxRows is { } limit ? query.Take(limit) : query).ToListAsync(cancellationToken);
+    }
 
     public async Task<GrowthLatest> LatestAsync(Guid babyId, CancellationToken cancellationToken = default)
     {

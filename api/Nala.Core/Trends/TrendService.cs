@@ -17,6 +17,8 @@ public abstract record TrendResult<TDay>
     public sealed record Invalid(IReadOnlyDictionary<string, string> Errors) : TrendResult<TDay>;
 
     public sealed record BabyNotFound : TrendResult<TDay>;
+
+    public sealed record LimitExceeded : TrendResult<TDay>;
 }
 
 /// <summary>
@@ -25,6 +27,9 @@ public abstract record TrendResult<TDay>
 /// </summary>
 public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IPumpRepository pumps, IFeedRepository feeds, IGrowthEntryRepository growthEntries, FamilyAccess access, TimeProvider time)
 {
+    private const int MaxDays = 366;
+    private const int MaxSourceRecords = 10_000;
+
     /// <summary>Night is 19:00 to 07:00 local, fixed.</summary>
     public static readonly TimeOnly NightStart = new(19, 0);
 
@@ -37,14 +42,19 @@ public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IP
     /// Seconds slept by day and by night, split across local days; the longest sleep (its whole duration) on the day it starts.
     /// </summary>
     public Task<TrendResult<SleepTrendDay>> SleepsAsync(
-        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default) =>
-        AggregateAsync(user, babyId, from, to, tz, async range =>
+        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default, bool bounded = false) =>
+        AggregateAsync<SleepTrendDay>(user, babyId, from, to, tz, bounded, async range =>
         {
             var now = time.GetUtcNow();
             var (rangeStart, rangeEnd) = (range.StartUtc, range.EndUtc);
             var days = new SortedDictionary<DateOnly, (TimeSpan Day, TimeSpan Night, TimeSpan? Longest)>();
-            foreach (var sleep in await sleeps.ListOverlappingAsync(babyId, rangeStart, rangeEnd, cancellationToken))
+            var source = await sleeps.ListOverlappingAsync(babyId, rangeStart, rangeEnd, cancellationToken, SourceLimit(bounded));
+            if (SourceTooLarge(bounded, source.Count))
+                return null;
+
+            foreach (var sleep in source)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var end = sleep.EndTime ?? now;
                 foreach (var piece in LocalDays.Split(LocalDays.Max(sleep.StartTime, rangeStart), LocalDays.Min(end, rangeEnd), range.Zone))
                 {
@@ -69,23 +79,29 @@ public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IP
 
     /// <summary>Wet, dirty and all diapers on the local day of their time; a wet and dirty one counts in both.</summary>
     public Task<TrendResult<DiaperTrendDay>> DiapersAsync(
-        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default) =>
-        AggregateAsync(user, babyId, from, to, tz, async range =>
-            (await diapers.ListInWindowAsync(babyId, range.StartUtc, range.EndUtc, cancellationToken))
+        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default, bool bounded = false) =>
+        AggregateAsync<DiaperTrendDay>(user, babyId, from, to, tz, bounded, async range =>
+        {
+            var source = await diapers.ListInWindowAsync(babyId, range.StartUtc, range.EndUtc, cancellationToken, SourceLimit(bounded));
+            return SourceTooLarge(bounded, source.Count) ? null : source
                 .GroupBy(d => LocalDays.DateOf(d.Time, range.Zone))
                 .OrderBy(g => g.Key)
                 .Select(g => new DiaperTrendDay(g.Key, g.Count(d => d.Wet), g.Count(d => d.Dirty), g.Count()))
-                .ToList(), cancellationToken);
+                .ToList();
+        }, cancellationToken);
 
     /// <summary>Ml per side and sessions on the local day each session starts, live ones included; a side not recorded counts 0.</summary>
     public Task<TrendResult<PumpTrendDay>> PumpsAsync(
-        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default) =>
-        AggregateAsync(user, babyId, from, to, tz, async range =>
-            (await pumps.ListStartingInAsync(babyId, range.StartUtc, range.EndUtc, cancellationToken))
+        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default, bool bounded = false) =>
+        AggregateAsync<PumpTrendDay>(user, babyId, from, to, tz, bounded, async range =>
+        {
+            var source = await pumps.ListStartingInAsync(babyId, range.StartUtc, range.EndUtc, cancellationToken, SourceLimit(bounded));
+            return SourceTooLarge(bounded, source.Count) ? null : source
                 .GroupBy(p => LocalDays.DateOf(p.StartTime, range.Zone))
                 .OrderBy(g => g.Key)
                 .Select(g => new PumpTrendDay(g.Key, g.Sum(p => p.LeftMl ?? 0), g.Sum(p => p.RightMl ?? 0), g.Count()))
-                .ToList(), cancellationToken);
+                .ToList();
+        }, cancellationToken);
 
     /// <summary>
     /// Feeds by kind and bottle ml by milk type on the day each feed starts; breastfeeding seconds per side split across
@@ -93,18 +109,22 @@ public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IP
     /// A day only reached by the end of an earlier breastfeed side is a data day without feeds.
     /// </summary>
     public Task<TrendResult<FeedTrendDay>> FeedsAsync(
-        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default) =>
-        AggregateAsync(user, babyId, from, to, tz, async range =>
+        User user, Guid babyId, string? from, string? to, string? tz, CancellationToken cancellationToken = default, bool bounded = false) =>
+        AggregateAsync<FeedTrendDay>(user, babyId, from, to, tz, bounded, async range =>
         {
             var now = time.GetUtcNow();
             var (rangeStart, rangeEnd) = (range.StartUtc, range.EndUtc);
             var days = new SortedDictionary<DateOnly, FeedDayTotals>();
             FeedDayTotals DayOf(DateOnly date) => days.TryGetValue(date, out var day) ? day : days[date] = new FeedDayTotals();
 
-            var list = (await feeds.ListForTrendsAsync(babyId, rangeStart - MaxFeedGap, rangeStart, rangeEnd, cancellationToken))
-                .OrderBy(f => f.StartTime).ThenBy(f => f.Id).ToList();
+            var source = await feeds.ListForTrendsAsync(babyId, rangeStart - MaxFeedGap, rangeStart, rangeEnd, cancellationToken, SourceLimit(bounded));
+            if (SourceTooLarge(bounded, source.Count))
+                return null;
+
+            var list = source.OrderBy(f => f.StartTime).ThenBy(f => f.Id).ToList();
             for (var i = 0; i < list.Count; i++)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 var feed = list[i];
                 foreach (var segment in feed.Segments)
                 {
@@ -138,7 +158,7 @@ public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IP
     /// The measurements and milestones dated <c>from</c> to <c>to</c> (calendar dates, no time zone), in date order; the birth
     /// measurements first, as a point dated with the birth date, when it is in the range and the baby has any.
     /// </summary>
-    public async Task<GrowthTrendResult> GrowthAsync(User user, Guid babyId, string? from, string? to, CancellationToken cancellationToken = default)
+    public async Task<GrowthTrendResult> GrowthAsync(User user, Guid babyId, string? from, string? to, CancellationToken cancellationToken = default, bool bounded = false)
     {
         var errors = new Dictionary<string, string>();
         if (TrendRange.ParseDates(from, to, errors) is not var (fromDate, toDate))
@@ -146,12 +166,18 @@ public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IP
             return new GrowthTrendResult.Invalid(errors);
         }
 
+        if (bounded && RangeTooLong(fromDate, toDate))
+            return new GrowthTrendResult.LimitExceeded();
+
         if (await access.ForBabyAsync(user, babyId, cancellationToken) is not { Baby: var baby })
         {
             return new GrowthTrendResult.BabyNotFound();
         }
 
-        var entries = await growthEntries.ListDatedInAsync(babyId, fromDate, toDate, cancellationToken);
+        var entries = await growthEntries.ListDatedInAsync(babyId, fromDate, toDate, cancellationToken, SourceLimit(bounded));
+        if (SourceTooLarge(bounded, entries.Count))
+            return new GrowthTrendResult.LimitExceeded();
+
         var measurements = new List<GrowthTrendPoint>();
         var birthInRange = baby.BirthDate >= fromDate && baby.BirthDate <= toDate;
         if (birthInRange && (baby.BirthWeightG is not null || baby.BirthLengthCm is not null || baby.BirthHeadCircumferenceCm is not null))
@@ -172,7 +198,7 @@ public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IP
     /// <summary>The query checked (its codes), then the baby (not found across families), then the section's data days.</summary>
     private async Task<TrendResult<TDay>> AggregateAsync<TDay>(
         User user, Guid babyId, string? from, string? to, string? tz,
-        Func<TrendRange, Task<List<TDay>>> aggregate, CancellationToken cancellationToken)
+        bool bounded, Func<TrendRange, Task<List<TDay>?>> aggregate, CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string>();
         if (TrendRange.Parse(from, to, tz, errors) is not { } range)
@@ -180,13 +206,22 @@ public class TrendService(ISleepRepository sleeps, IDiaperRepository diapers, IP
             return new TrendResult<TDay>.Invalid(errors);
         }
 
+        if (bounded && RangeTooLong(range.From, range.To))
+            return new TrendResult<TDay>.LimitExceeded();
+
         if (!await access.ReachesBabyAsync(user, babyId, cancellationToken))
         {
             return new TrendResult<TDay>.BabyNotFound();
         }
 
-        return new TrendResult<TDay>.Days(await aggregate(range));
+        return await aggregate(range) is { } days ? new TrendResult<TDay>.Days(days) : new TrendResult<TDay>.LimitExceeded();
     }
+
+    private static bool RangeTooLong(DateOnly from, DateOnly to) => to.DayNumber - from.DayNumber >= MaxDays;
+
+    private static int? SourceLimit(bool bounded) => bounded ? MaxSourceRecords + 1 : null;
+
+    private static bool SourceTooLarge(bool bounded, int count) => bounded && count > MaxSourceRecords;
 
     /// <summary>The part of a day's piece between 00:00 and 07:00 or between 19:00 and midnight.</summary>
     private static TimeSpan Night(DayPiece piece, TimeZoneInfo zone) =>

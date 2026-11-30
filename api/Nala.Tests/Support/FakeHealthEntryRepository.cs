@@ -33,9 +33,10 @@ public class FakeHealthEntryRepository : IHealthEntryRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<HealthEntryDetails>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default) =>
+    public Task<IReadOnlyList<HealthEntryDetails>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
         Task.FromResult<IReadOnlyList<HealthEntryDetails>>(HealthEntries
             .Where(m => m.BabyId == babyId)
+            .Where(m => range is null || (m.Time >= range.From && m.Time < range.To))
             .Where(m => after is null || m.Time < after.StartTime || (m.Time == after.StartTime && m.Id.CompareTo(after.Id) < 0))
             .OrderByDescending(m => m.Time)
             .ThenByDescending(m => m.Id)

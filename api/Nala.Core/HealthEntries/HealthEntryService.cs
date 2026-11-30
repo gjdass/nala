@@ -128,7 +128,7 @@ public class HealthEntryService(IHealthEntryRepository healthEntries, FamilyAcce
     }
 
     /// <summary>One page of the baby's health entries, newest first (see <see cref="EntryPaging"/>).</summary>
-    public async Task<ListHealthEntriesResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default)
+    public async Task<ListHealthEntriesResult> ListAsync(User user, Guid babyId, string? cursor, int? limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         EntryCursor? after = null;
         if (cursor is not null && (after = EntryCursor.TryDecode(cursor)) is null)
@@ -143,7 +143,7 @@ public class HealthEntryService(IHealthEntryRepository healthEntries, FamilyAcce
 
         var size = EntryPaging.Size(limit);
         var (page, next) = EntryPaging.Split(
-            await healthEntries.ListAsync(babyId, after, size + 1, cancellationToken), size, e => new EntryCursor(e.HealthEntry.Time, e.HealthEntry.Id));
+            await healthEntries.ListAsync(babyId, after, size + 1, cancellationToken, range), size, e => new EntryCursor(e.HealthEntry.Time, e.HealthEntry.Id));
         return new ListHealthEntriesResult.Page(page, next);
     }
 

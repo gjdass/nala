@@ -26,7 +26,11 @@ public sealed class IntegrationGrantService(
         return await grants.ApproveAsync(grant, hash, sessionId, cancellationToken);
     }
 
-    public async Task<IntegrationGrant?> FindActiveAsync(string authorizationId, Guid userId, CancellationToken cancellationToken)
+    public async Task<IntegrationGrant?> FindActiveAsync(string authorizationId, Guid userId, CancellationToken cancellationToken) =>
+        (await FindActiveReadAsync(authorizationId, userId, cancellationToken))?.Grant;
+
+    public async Task<(IntegrationGrant Grant, User User)?> FindActiveReadAsync(
+        string authorizationId, Guid userId, CancellationToken cancellationToken)
     {
         var grant = await grants.FindAsync(authorizationId, userId, cancellationToken);
         if (grant is null || await users.GetByIdAsync(userId, cancellationToken) is not { DeletedAt: null } user ||
@@ -35,8 +39,11 @@ public sealed class IntegrationGrantService(
             return null;
         }
 
-        return grant;
+        return (grant, user);
     }
+
+    public async Task<bool> IsCurrentAsync(IntegrationGrant grant, CancellationToken cancellationToken) =>
+        await grants.FindAsync(grant.AuthorizationId, grant.UserId, cancellationToken) is not null;
 
     public async Task<IReadOnlyList<IntegrationBaby>> ListBabiesAsync(IntegrationGrant grant, CancellationToken cancellationToken)
     {
@@ -56,7 +63,7 @@ public sealed class IntegrationGrantService(
             .Select(baby => new IntegrationBaby(baby.Id, baby.Name, family.Family.Name))
             .ToList();
         // Recheck after the domain reads so a membership removed and re-added in the meantime cannot revive a grant.
-        return await grants.FindAsync(grant.AuthorizationId, grant.UserId, cancellationToken) is null ? [] : results;
+        return await IsCurrentAsync(grant, cancellationToken) ? results : [];
     }
 
     public Task<IReadOnlyList<IntegrationConnection>> ListAsync(User user, CancellationToken cancellationToken) =>

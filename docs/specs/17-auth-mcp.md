@@ -45,22 +45,22 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 
 ### Browser and production compatibility
 
-- [ ] A populated database upgrades with account IDs, password hashes, families, memberships, roles, babies, entries and pending invitations and reset links preserved.
-- [ ] Existing browser sessions are usable across rollout when their ASP.NET Data Protection keys are available. Verify restart and container replacement with the configured key persistence.
+- [x] A populated database upgrades with account IDs, password hashes, families, memberships, roles, babies, entries and pending invitations and reset links preserved.
+- [x] Existing browser sessions are usable across rollout when their ASP.NET Data Protection keys are available. Verify restart and container replacement with the configured key persistence.
 - [x] Existing setup, login, logout, registration, password reset, invitations, family management and instance administration satisfy specs 02 and 03.
 - [ ] Installed PWA startup, offline replay under the original user, and `/api/live` polling satisfy spec 04 across the upgrade.
 
 ### OAuth and MCP
 
 - [x] A cookie alone cannot call MCP, and an MCP access token cannot call protected REST endpoints. Reject invalid, expired and wrong-audience tokens, and enforce read scopes and the active consent grant for each tool.
-- [ ] An authorized connection can retrieve the baby profile and records in each of the six activity categories, including medication and temperature records, within the agreed response fields and limits.
-- [ ] An authorized connection can retrieve all five trend categories for a range of up to 366 days, subject to the source-record and response limits. Timed trends follow local-day boundaries in the requested IANA time zone, including on clock changes. Growth returns dated measurements and milestones.
+- [x] An authorized connection can retrieve the baby profile and records in each of the six activity categories, including medication and temperature records, within the agreed response fields and limits.
+- [x] An authorized connection can retrieve all five trend categories for a range of up to 366 days, subject to the source-record and response limits. Timed trends follow local-day boundaries in the requested IANA time zone, including on clock changes. Growth returns dated measurements and milestones.
 - [x] An active family grant reaches existing babies and babies added after consent. Joining another family gives the connection access to that family's babies only after explicit consent for that family.
-- [ ] Lists and direct lookups both prevent cross-family and out-of-grant access, including attempts by instance admins. Membership removal and account deletion prevent subsequent access, including through an already-issued token.
+- [x] Lists and direct lookups both prevent cross-family and out-of-grant access, including attempts by instance admins. Membership removal and account deletion prevent subsequent access, including through an already-issued token.
 - [ ] ChatGPT and Claude can each discover the resource, sign in, consent, make a read call, refresh where configured, and observe a revocation. Exercise these flows against synthetic data on the intended user surfaces.
 - [x] Applying the agreed password-change, password-reset and revocation rules blocks subsequent use of affected grants and refresh tokens within the documented time window.
-- [ ] Tools enforce query, response, rate and concurrency limits and distinguish absent, ongoing and zero-valued observations as described in the contract. Audit events omit credentials and sensitive tool payloads.
-- [ ] The rollout rehearsal verifies rollback on the upgraded schema and backup and restore at the same migration version. Disabling MCP suspends delegated access while the browser service continues. Re-enabling resumes access only for grants that are still valid.
+- [x] Tools enforce query, response, rate and concurrency limits and distinguish absent, ongoing and zero-valued observations as described in the contract. Audit events omit credentials and sensitive tool payloads.
+- [x] The rollout rehearsal verifies rollback on the upgraded schema and backup and restore at the same migration version. Disabling MCP suspends delegated access while the browser service continues. Re-enabling resumes access only for grants that are still valid.
 
 ## Build slices
 
@@ -96,12 +96,12 @@ Each history tool reads one category for one baby through the matching Core serv
 | `get_health_entries` | Time, medication name, recorded dose amount and unit, and temperature in °C. |
 
 - The required range is at most 90 days. Its start is inclusive and its end exclusive. Timed records use their event time or start time in UTC. Growth uses calendar dates without a time zone.
-- Each call returns one newest-first page. The default is 20 records and the maximum is 50. PostgreSQL applies the range before paging. The cursor is scoped to the baby, category and range. If the 64 KiB serialized tool data limit requires a smaller page, the continuation starts after the last record actually returned.
+- Each call returns one newest-first page. The default is 20 records. A supplied limit outside 1–50 is a validation error. PostgreSQL applies the range before paging. The cursor is scoped to the baby, category and range. If the 64 KiB serialized tool data limit requires a smaller page, the continuation starts after the last record actually returned.
 - Missing values are `null`. Recorded zeroes remain zero. A null end time on a timer record indicates that it is ongoing.
 
 ### Trends
 
-- Expose the five existing trend results from [spec 12](12-trends.md#architecture) for one baby and one category per call. Feed, Sleep, Diaper and Pump return daily aggregates for the requested IANA time zone. Growth returns dated measurements, including recorded birth measurements in range, and milestones with custom titles. WHO reference bands are outside the MCP results.
+- Expose the five existing trend results from [spec 12](12-trends.md#architecture) for one baby and one category per call via `get_feed_trends`, `get_sleep_trends`, `get_diaper_trends`, `get_pump_trends` and `get_growth_trends`. Feed, Sleep, Diaper and Pump return daily aggregates for the requested IANA time zone. Growth returns dated measurements, including recorded birth measurements in range, and milestones with custom titles. WHO reference bands are outside the MCP results.
 - `from` and `to` are inclusive dates. The maximum range is 366 days. Timed trends use local dates and Growth uses calendar dates without a time zone. Use the existing aggregation rules for durations spanning local midnight, missing days and true zeroes.
 - A trend query is limited to 10,000 source records and 64 KiB of serialized tool data. If either cap is reached and the complete result cannot be returned, ask the caller for a narrower date range.
 

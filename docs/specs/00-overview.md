@@ -42,7 +42,7 @@ Status: `idea` → `specified` → `in progress` → `done`. A feature moves to 
 | 14 | Foods tried | — | idea | In Trends or Feed: the solids foods introduced, with their reactions (allergic reactions flagged). |
 | 15 | Family admin handover | — | idea | Let a family admin pass the role to another member (today the role never changes, and deleting the admin's account deletes the family). |
 | 16 | Corrected age for premature babies | — | idea | An optional due date on the baby profile, so Trends' growth percentiles (12) use the corrected age. Today they use the age since birth, which reads low for a premature baby. |
-| 17 | Authentication modernization and read-only MCP | [17-auth-mcp.md](17-auth-mcp.md) | in progress | Family consent, connection settings and baby discovery are built. The [synthetic trial](17-compatibility-results.md) verified both providers. Slice 3 covers six history categories, five trend categories and rollout verification. |
+| 17 | Authentication modernization and read-only MCP | [17-auth-mcp.md](17-auth-mcp.md) | in progress | Family consent, connection settings and baby discovery are built. The [synthetic trial](17-compatibility-results.md) verified both providers. Bounded history, five trend categories and the Compose rollout rehearsal are verified. Live connector surfaces and the installed-PWA upgrade check remain open. |
 
 ## Build plan
 
