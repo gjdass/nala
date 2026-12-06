@@ -2,6 +2,8 @@
 
 Status: done
 
+[Spec 18](18-authentik-sign-in.md) proposes Authentik sign-in and migration of existing accounts. This spec describes the current account and session behavior during that review.
+
 ## Goal
 
 Let each caregiver have their own account on a self-hosted instance, log in once on their phone and stay logged in, and recover access without depending on external services.

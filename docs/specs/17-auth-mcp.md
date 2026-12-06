@@ -2,6 +2,8 @@
 
 Status: in progress
 
+[Spec 18](18-authentik-sign-in.md#mcp-migration-after-app-sign-in) proposes qualifying Authentik as the MCP authorization server after app sign-in. The issuer and consent contract described here applies until the compatibility and revocation gates pass and the cutover is verified.
+
 The [compatibility trial results](17-compatibility-results.md) record the verified synthetic flows and surface availability.
 
 ## Goal
