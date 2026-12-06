@@ -2,6 +2,8 @@
 
 Status: done
 
+[Spec 18](18-authentik-sign-in.md) proposes the Authentik sign-in journey for browser and installed PWA. Use [02](02-auth.md) for the current session contract and this spec for offline replay.
+
 ## Goal
 
 Give every activity section (Feed, Sleep, Diaper, Pump, Growth, Health) the same structure, so the app is predictable and each new section is mostly built from shared components. Feature specs only describe what is specific to their section, using the vocabulary defined here.
