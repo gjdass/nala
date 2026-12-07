@@ -37,6 +37,7 @@ describe('App', () => {
           useValue: {
             state: signal(auth),
             logoutPending: signal(logoutPending),
+            logoutSuperseded: signal(false),
             logoutSubmitting: signal(false),
             revalidate: () => of(false),
           },

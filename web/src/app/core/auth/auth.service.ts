@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
+import { EMPTY, Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 import {
   AcceptInvitationResult,
   AuthState,
@@ -23,6 +23,7 @@ import {
 import { toFieldErrors } from '../http/field-errors';
 
 const LOGOUT_PENDING = 'nala.logoutPending';
+const LOGOUT_SUPERSEDED = 'superseded';
 export const SESSION_ENDED = 'nala.sessionEnded';
 
 @Injectable({ providedIn: 'root' })
@@ -32,6 +33,7 @@ export class AuthService {
   private readonly pendingAccount = signal(this.readPendingLogout());
   readonly logoutPending = computed(() => this.pendingAccount() !== null);
   readonly logoutSubmitting = signal(false);
+  readonly logoutSuperseded = computed(() => this.pendingAccount() === LOGOUT_SUPERSEDED);
 
   /** Last known auth state; null until first loaded. */
   readonly state = signal<AuthState | null>(this.logoutPending() ? signedOutState(null) : null);
@@ -155,24 +157,32 @@ export class AuthService {
   /** Lock locally before requesting server revocation, and keep the lock if offline. */
   logout(): Observable<void> {
     const userId = this.pendingAccount() ?? this.state()?.user?.id;
-    if (!userId) {
+    if (!userId || this.logoutSuperseded()) {
       return of(undefined);
     }
 
-    this.setPendingLogout(userId);
-    this.signedOut();
+    const lockUntilConfirmed = this.logoutPending() || this.state()?.authentikEnabled === true;
+    if (lockUntilConfirmed) {
+      this.setPendingLogout(userId);
+      this.signedOut();
+    }
     this.logoutSubmitting.set(true);
     return this.http
       .post<void>('/api/auth/logout', null, {
         headers: { 'X-Nala-Account': userId },
       })
       .pipe(
-        catchError((error: HttpErrorResponse) =>
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 412 && lockUntilConfirmed) {
+            this.setPendingLogout(LOGOUT_SUPERSEDED);
+            return EMPTY;
+          }
           // The session already ended if the server confirms it has no valid cookie.
-          error.status === 401 ? of(undefined) : throwError(() => error),
-        ),
+          return error.status === 401 && lockUntilConfirmed ? of(undefined) : throwError(() => error);
+        }),
         finalize(() => this.logoutSubmitting.set(false)),
         tap(() => {
+          this.signedOut();
           this.setPendingLogout(null);
           try {
             this.window?.localStorage.setItem(SESSION_ENDED, String(Date.now()));
@@ -186,6 +196,13 @@ export class AuthService {
   /** The session is gone (logout or expiry); remember instance capabilities for this page. */
   signedOut(): void {
     this.state.set(signedOutState(this.state()));
+  }
+
+  continueAfterSupersededLogout(): void {
+    if (this.logoutSuperseded()) {
+      this.setPendingLogout(null);
+      this.window?.location.replace('/login');
+    }
   }
 
   private readPendingLogout(): string | null {

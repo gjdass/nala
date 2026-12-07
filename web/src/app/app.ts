@@ -38,8 +38,8 @@ import { RunningTimersBarComponent } from './shared/ui/running-timers-bar/runnin
     @if (logoutPending()) {
       @defer (when logoutPending()) {
         <nala-auth-card
-          [title]="'auth.logout.title' | transloco"
-          [subtitle]="'auth.logout.description' | transloco"
+          [title]="(logoutSuperseded() ? 'auth.logout.supersededTitle' : 'auth.logout.title') | transloco"
+          [subtitle]="(logoutSuperseded() ? 'auth.logout.supersededDescription' : 'auth.logout.description') | transloco"
           [error]="logoutRetryFailed() ? ('auth.logout.failed' | transloco) : null"
         >
           <button
@@ -47,9 +47,9 @@ import { RunningTimersBarComponent } from './shared/ui/running-timers-bar/runnin
             mat-flat-button
             type="button"
             [disabled]="retryingLogout()"
-            (click)="retryLogout()"
+            (click)="resolveLogout()"
           >
-            {{ 'auth.logout.retry' | transloco }}
+            {{ (logoutSuperseded() ? 'auth.logout.continue' : 'auth.logout.retry') | transloco }}
           </button>
         </nala-auth-card>
       }
@@ -91,6 +91,7 @@ export class App {
   private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   protected readonly logoutPending = this.auth.logoutPending;
+  protected readonly logoutSuperseded = this.auth.logoutSuperseded;
   protected readonly retryingLogout = this.auth.logoutSubmitting;
   protected readonly logoutRetryFailed = signal(false);
 
@@ -128,7 +129,12 @@ export class App {
     });
   }
 
-  protected retryLogout(): void {
+  protected resolveLogout(): void {
+    if (this.logoutSuperseded()) {
+      this.auth.continueAfterSupersededLogout();
+      return;
+    }
+
     this.logoutRetryFailed.set(false);
     this.auth.logout().subscribe({
       next: () => this.document.defaultView?.location.replace('/login'),

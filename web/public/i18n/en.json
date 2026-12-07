@@ -19,6 +19,9 @@
       "submit": "Create account"
     },
     "logout": {
+      "supersededTitle": "Account changed",
+      "supersededDescription": "The browser now has a different account. The previous session could not be ended from this tab.",
+      "continue": "Continue with current session",
       "title": "Sign-out pending",
       "description": "Nala is locked until it can end this session. Reconnect and retry sign-out.",
       "failed": "Sign-out could not be completed.",

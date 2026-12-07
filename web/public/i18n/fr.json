@@ -19,6 +19,9 @@
       "submit": "Créer le compte"
     },
     "logout": {
+      "supersededTitle": "Compte changé",
+      "supersededDescription": "Le navigateur utilise un autre compte. La session précédente n’a pas pu être fermée depuis cet onglet.",
+      "continue": "Continuer avec la session actuelle",
       "title": "Déconnexion en attente",
       "description": "Nala est verrouillé jusqu’à la fermeture de cette session. Rétablissez la connexion et réessayez.",
       "failed": "La déconnexion a échoué.",
