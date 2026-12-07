@@ -159,3 +159,22 @@ describe('MCP deployment', () => {
     assert.match(nginx, /location [^\n]*\/api\/oauth\/[^}]*access_log off;/);
   });
 });
+
+describe('Authentik deployment', () => {
+  it('keeps linking opt-in and passes provider settings only to the API', () => {
+    const env = envExample();
+    const { api, web } = composeConfig().services;
+    assert.equal(api.environment.Authentik__Enabled, 'false');
+    assert.equal(api.environment.Authentik__Issuer, env.NALA_AUTHENTIK_ISSUER);
+    assert.equal(api.environment.Authentik__ClientId, env.NALA_AUTHENTIK_CLIENT_ID);
+    assert.equal(api.environment.Authentik__ClientSecret, env.NALA_AUTHENTIK_CLIENT_SECRET);
+    assert.equal(web.environment?.Authentik__ClientSecret, undefined);
+  });
+
+  it('proxies linking without access logs or PWA navigation fallback', () => {
+    assert.match(read('web/nginx.conf'), /location \^~ \/api\/auth\/authentik\/\s*\{[^}]*access_log off;/);
+    const { navigationUrls } = JSON.parse(read('web/ngsw-config.json'));
+    assert.ok(navigationUrls.includes('!/api/auth/authentik'));
+    assert.ok(navigationUrls.includes('!/api/auth/authentik/**'));
+  });
+});

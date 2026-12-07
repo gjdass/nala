@@ -119,6 +119,10 @@
       </div>
     </form>
 
+    @if (authentikAccount(); as accountEmail) {
+      <nala-settings-authentik [localAccount]="accountEmail" />
+    }
+
     <div class="delete">
       <h3>{{ 'settings.delete.title' | transloco }}</h3>
       @if (isAdmin()) {

@@ -6,6 +6,8 @@
     "!/**/*.*",
     "!/**/*__*",
     "!/**/*__*/**",
+    "!/api/auth/authentik",
+    "!/api/auth/authentik/**",
     "!/api/oauth/authorize",
     "!/integrations/consent"
   ],

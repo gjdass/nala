@@ -51,6 +51,14 @@ The stack serves plain HTTP. Browsers only install the app and run its service w
 
 Logging in needs HTTPS too: the session cookie is `Secure`, so over plain HTTP the browser drops it and you are never logged in (Chrome and Firefox make an exception for `http://localhost`).
 
+### Authentik account linking pilot
+
+In a staging instance, create a dedicated confidential Authentik OIDC client with an exact redirect URI of `<NALA_PUBLIC_URL>/api/auth/authentik/callback`. Use Authentik's per-provider issuer and configure its subject mode to use a stable internal identifier. Allow the `openid` and `profile` scopes and include `preferred_username` or `name` in the ID token for the review screen. Verify that the installed provider honors `prompt=login` and `max_age=0` and returns a fresh `auth_time` claim.
+
+Set `NALA_AUTHENTIK_ISSUER` to the exact HTTPS issuer from discovery, including any trailing slash. Supply `NALA_AUTHENTIK_CLIENT_ID` and `NALA_AUTHENTIK_CLIENT_SECRET` through protected deployment configuration. Set `NALA_AUTHENTIK_ENABLED=true` to expose linking in Settings. Preserve the public Host header, have the trusted TLS proxy overwrite `X-Forwarded-Proto` with `https`, and keep the Compose HTTP listener private. Omit callback URLs, request bodies, and cookies from proxy logs.
+
+A caregiver signs in with their Nala password, opens **Settings → Account**, and chooses **Link Authentik account**. After authenticating with Authentik, they review both accounts and confirm the link. Password sign-in continues during this linking pilot. Set `NALA_AUTHENTIK_ENABLED=false` and redeploy to disable linking. The backup keeps confirmed links and excludes pending attempts.
+
 ### ChatGPT and Claude integrations
 
 Set `NALA_PUBLIC_URL` to the public HTTPS origin, for example `https://nala.example.com`. Integrations are enabled by default with this configuration. The connector URL is the same origin with `/api/mcp` appended. Each caregiver approves a family in Nala and can revoke the connection in Settings. Set `NALA_MCP_ENABLED=false` to disable integrations.

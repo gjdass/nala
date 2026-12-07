@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
@@ -98,6 +100,8 @@ describe('SettingsPage', () => {
       imports: [SettingsPage, translocoTesting()],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
         { provide: AccountService, useValue: account },
         { provide: AuthService, useValue: auth },
         { provide: ThemeService, useValue: theme },
@@ -144,6 +148,15 @@ describe('SettingsPage', () => {
       en.settings.appearance.title,
     ]);
     expect(host().querySelector('nala-admin-users')).not.toBeNull();
+  });
+
+  it('offers Authentik linking only when the server enables it', () => {
+    fixture.detectChanges();
+    expect(host().querySelector('nala-settings-authentik')).toBeNull();
+    auth.state.update((state) => ({ ...state!, authentikEnabled: true }));
+    fixture.detectChanges();
+    expect(host().querySelector('nala-settings-authentik')).not.toBeNull();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/authentik').flush({ linked: false });
   });
 
   it('shows integrations only when the server enables them', async () => {
