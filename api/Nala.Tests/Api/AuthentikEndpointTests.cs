@@ -26,6 +26,12 @@ public sealed class AuthentikEndpointTests
         using var ordinary = off.Start();
         var ordinaryState = await ordinary.GetFromJsonAsync<JsonElement>("/api/auth/state");
         Assert.That(ordinaryState.TryGetProperty("authentikEnabled", out _), Is.False);
+        foreach (var suffix in new[] { "/sign-in", "/sign-in/callback" })
+        {
+            using var disabled = await ordinary.GetAsync(Path + suffix);
+            Assert.That(disabled.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(disabled.Headers.CacheControl?.NoStore, Is.True);
+        }
 
         await using var on = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container)) { Settings = Settings };
         using var client = on.Start();

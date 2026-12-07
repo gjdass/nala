@@ -1,16 +1,33 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { MatButton } from '@angular/material/button';
 import { RouterOutlet } from '@angular/router';
 import { TranslocoPipe } from '@jsverse/transloco';
-import { AuthService } from './core/auth/auth.service';
+import { AuthService, SESSION_ENDED } from './core/auth/auth.service';
 import { RunningTimersService } from './core/timers/running-timers.service';
+import { AuthCardComponent } from './shared/ui/auth-card/auth-card.component';
 import { BottomNavComponent } from './shared/ui/bottom-nav/bottom-nav.component';
 import { EmptyStateComponent } from './shared/ui/empty-state/empty-state.component';
 import { RunningTimersBarComponent } from './shared/ui/running-timers-bar/running-timers-bar.component';
 
 @Component({
   selector: 'nala-root',
-  imports: [BottomNavComponent, EmptyStateComponent, RouterOutlet, RunningTimersBarComponent, TranslocoPipe],
+  imports: [
+    AuthCardComponent,
+    BottomNavComponent,
+    EmptyStateComponent,
+    MatButton,
+    RouterOutlet,
+    RunningTimersBarComponent,
+    TranslocoPipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   // The mini-bar (and the sheets it opens) loads only once a timer runs, keeping it out of the initial bundle.
   // It shows inside the navigation bar's pill, above the destinations, in a dock pinned at the bottom.
@@ -18,7 +35,27 @@ import { RunningTimersBarComponent } from './shared/ui/running-timers-bar/runnin
   // (spec 04, `_layout.scss`).
   template: `
     <div class="nala-edge-guard" aria-hidden="true"></div>
-    <router-outlet />
+    @if (logoutPending()) {
+      @defer (when logoutPending()) {
+        <nala-auth-card
+          [title]="'auth.logout.title' | transloco"
+          [subtitle]="'auth.logout.description' | transloco"
+          [error]="logoutRetryFailed() ? ('auth.logout.failed' | transloco) : null"
+        >
+          <button
+            authCardActions
+            mat-flat-button
+            type="button"
+            [disabled]="retryingLogout()"
+            (click)="retryLogout()"
+          >
+            {{ 'auth.logout.retry' | transloco }}
+          </button>
+        </nala-auth-card>
+      }
+    } @else {
+      <router-outlet />
+    }
     <div class="dock">
       @if (signedIn()) {
         <nala-bottom-nav [withTimers]="running()">
@@ -51,16 +88,51 @@ import { RunningTimersBarComponent } from './shared/ui/running-timers-bar/runnin
 })
 export class App {
   private readonly timers = inject(RunningTimersService).timers;
-  private readonly auth = inject(AuthService).state;
+  private readonly auth = inject(AuthService);
+  private readonly document = inject(DOCUMENT);
+  protected readonly logoutPending = this.auth.logoutPending;
+  protected readonly retryingLogout = this.auth.logoutSubmitting;
+  protected readonly logoutRetryFailed = signal(false);
 
   protected readonly running = computed(() => this.timers().length > 0);
-  protected readonly signedIn = computed(() => !!this.auth()?.user);
+  protected readonly signedIn = computed(() => !this.logoutPending() && !!this.auth.state()?.user);
 
   constructor() {
     // iOS ignores `user-scalable=no` and still pinch-zooms; cancelling its gesture events stops it (spec 04).
-    const document = inject(DOCUMENT);
+    const document = this.document;
     const cancel = (event: Event) => event.preventDefault();
     document.addEventListener('gesturestart', cancel);
-    inject(DestroyRef).onDestroy(() => document.removeEventListener('gesturestart', cancel));
+    const revalidate = () =>
+      this.auth.revalidate().subscribe((changed) => {
+        if (changed) {
+          this.auth.signedOut();
+          document.defaultView?.location.reload();
+        }
+      });
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        revalidate();
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === SESSION_ENDED) {
+        revalidate();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    document.defaultView?.addEventListener('storage', onStorage);
+    inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('gesturestart', cancel);
+      document.removeEventListener('visibilitychange', onVisibility);
+      document.defaultView?.removeEventListener('storage', onStorage);
+    });
+  }
+
+  protected retryLogout(): void {
+    this.logoutRetryFailed.set(false);
+    this.auth.logout().subscribe({
+      next: () => this.document.defaultView?.location.replace('/login'),
+      error: () => this.logoutRetryFailed.set(true),
+    });
   }
 }

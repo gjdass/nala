@@ -74,6 +74,16 @@ describe('OfflineQueueService', () => {
     localStorage.clear();
   });
 
+  it('keeps a queued entry if the browser now has another account’s cookie', () => {
+    const entry = queued({});
+    store([entry]);
+    start();
+    const replay = http.expectOne('/api/feeds');
+    expect(replay.request.headers.get('X-Nala-Account')).toBe('anna');
+    replay.flush(null, { status: 412, statusText: 'Precondition Failed' });
+    expect(stored()).toEqual([entry]);
+  });
+
   describe('send()', () => {
     it('sends at once when nothing is queued, and answers with the server response', async () => {
       start();

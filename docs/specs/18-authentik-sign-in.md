@@ -88,6 +88,12 @@ This extends [02 — Authentication](02-auth.md) and relies on [03 — Family & 
 4. Qualify Authentik as the MCP issuer in the synthetic pilot. If it passes the compatibility and revocation gates, migrate connectors, rehearse rollback and retire legacy issuance after the rollback window. Record the blocker and retain the Nala issuer if a gate fails.
 5. Reconcile the specs after rollout. Update [02](02-auth.md) as the source of truth for sign-in, the Nala cookie, password fallback and recovery. Update [04](04-app-layout.md) for callback routing, offline replay and logout without duplicating session policy. Revise [17](17-auth-mcp.md) in place to reflect the actual issuer, discovery, token validation, consent and revocation in the shipped configuration. Search the overview and remaining specs for cookie, bearer, token, password, and legacy OAuth endpoint references, then remove superseded decisions and acceptance criteria, preserve accurate rules, and use links to the owning spec. Label compatibility results as historical and keep deployment guidance in the README aligned with the verified rollout.
 
+## Slice 2 implementation
+
+With the pilot flag enabled, the app login page opens `GET /api/auth/authentik/sign-in` by top-level navigation. The separate `GET /api/auth/authentik/sign-in/callback` shares OIDC verification with the existing linking flow. It issues an ordinary session only for the exact active issuer and subject linked to an existing user. The browser returns to the login route and resolves its account from a same-origin auth-state request. Both routes are network-only and responses are marked `no-store`; the callback supplies no continuation URL or browser-readable provider credentials. See the [staging configuration and rollback](../../README.md#authentik-sign-in-pilot).
+
+The pilot uses local sign-out. Pending offline logout locks this tab and requires a retry. Offline entry requests include their originating Nala account ID so the server rejects a replay if the browser's current session belongs to another account. Password login remains available, including on invitation and MCP consent continuation screens.
+
 ## Open questions
 
 - Confirm the canonical issuer and intended immutable subject configuration in a test provider, plus the supported iOS versions and callback behavior.

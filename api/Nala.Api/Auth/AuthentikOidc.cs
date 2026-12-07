@@ -23,76 +23,93 @@ internal static class AuthentikOidc
         }
 
         services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
-        services.AddAuthentication().AddOpenIdConnect(AuthentikOptions.Scheme, options =>
-        {
-            options.Authority = settings.Issuer;
-            options.ClientId = settings.ClientId;
-            options.ClientSecret = settings.ClientSecret;
-            options.CallbackPath = AuthentikOptions.Callback;
-            options.ResponseType = OpenIdConnectResponseType.Code;
-            options.ResponseMode = OpenIdConnectResponseMode.Query;
-            options.UsePkce = true;
-            options.RequireHttpsMetadata = true;
-            options.SaveTokens = false;
-            options.MapInboundClaims = false;
-            options.RemoteAuthenticationTimeout = AuthentikOptions.LinkLifetime;
-            options.ProtocolValidator.NonceLifetime = AuthentikOptions.LinkLifetime;
-            options.Scope.Clear();
-            options.Scope.Add("openid");
-            options.Scope.Add("profile");
-            options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
-            options.CorrelationCookie.SameSite = SameSiteMode.Lax;
-            options.NonceCookie.SameSite = SameSiteMode.Lax;
-            options.TokenValidationParameters.ValidAudience = settings.ClientId;
-            options.TokenValidationParameters.IgnoreTrailingSlashWhenValidatingAudience = false;
-            options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
-            options.TokenValidationParameters.IssuerValidator = (issuer, _, _) => issuer == settings.Issuer
-                ? issuer
-                : throw new SecurityTokenInvalidIssuerException("Unexpected Authentik issuer.");
+        var authentication = services.AddAuthentication();
+        authentication.AddOpenIdConnect(AuthentikOptions.Scheme, options => Configure(options, settings, linking: true));
+        authentication.AddOpenIdConnect(AuthentikSignInEndpoints.Scheme, options => Configure(options, settings, linking: false));
+    }
 
-            options.Events = new OpenIdConnectEvents
+    private static void Configure(OpenIdConnectOptions options, AuthentikOptions settings, bool linking)
+    {
+        options.Authority = settings.Issuer;
+        options.ClientId = settings.ClientId;
+        options.ClientSecret = settings.ClientSecret;
+        options.CallbackPath = linking ? AuthentikOptions.Callback : AuthentikSignInEndpoints.Callback;
+        options.RemoteSignOutPath = PathString.Empty;
+        options.SignedOutCallbackPath = PathString.Empty;
+        options.ResponseType = OpenIdConnectResponseType.Code;
+        options.ResponseMode = OpenIdConnectResponseMode.Query;
+        options.UsePkce = true;
+        options.RequireHttpsMetadata = true;
+        options.SaveTokens = false;
+        options.MapInboundClaims = false;
+        options.RemoteAuthenticationTimeout = AuthentikOptions.LinkLifetime;
+        options.ProtocolValidator.NonceLifetime = AuthentikOptions.LinkLifetime;
+        options.Scope.Clear();
+        options.Scope.Add("openid");
+        if (linking)
+        {
+            options.Scope.Add("profile");
+        }
+        options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.CorrelationCookie.SameSite = SameSiteMode.Lax;
+        options.NonceCookie.SameSite = SameSiteMode.Lax;
+        options.TokenValidationParameters.ValidAudience = settings.ClientId;
+        options.TokenValidationParameters.IgnoreTrailingSlashWhenValidatingAudience = false;
+        options.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
+        options.TokenValidationParameters.IssuerValidator = (issuer, _, _) => issuer == settings.Issuer
+            ? issuer
+            : throw new SecurityTokenInvalidIssuerException("Unexpected Authentik issuer.");
+
+        options.Events = new OpenIdConnectEvents
+        {
+            OnRedirectToIdentityProvider = context =>
             {
-                OnRedirectToIdentityProvider = context =>
+                if (linking)
                 {
                     context.ProtocolMessage.Prompt = OpenIdConnectPrompt.Login;
                     context.ProtocolMessage.MaxAge = "0";
-                    return Task.CompletedTask;
-                },
-                OnMessageReceived = context =>
+                }
+                return Task.CompletedTask;
+            },
+            OnMessageReceived = context =>
+            {
+                if (!string.IsNullOrEmpty(context.ProtocolMessage.IdToken) ||
+                    !string.IsNullOrEmpty(context.ProtocolMessage.AccessToken))
                 {
-                    if (!string.IsNullOrEmpty(context.ProtocolMessage.IdToken) ||
-                        !string.IsNullOrEmpty(context.ProtocolMessage.AccessToken))
-                    {
-                        context.Fail("Authentik must return tokens through the code exchange.");
-                    }
-                    return Task.CompletedTask;
-                },
-                OnAuthorizationCodeReceived = context =>
+                    context.Fail("Authentik must return tokens through the code exchange.");
+                }
+                return Task.CompletedTask;
+            },
+            OnAuthorizationCodeReceived = context =>
+            {
+                // Correlation has passed. Preserve the binding even if redemption fails.
+                context.HttpContext.Items[Intent] = context.Properties?.GetString(Intent);
+                return Task.CompletedTask;
+            },
+            OnTokenValidated = context => ValidateProofAsync(context, settings, linking),
+            OnTicketReceived = linking ? AuthentikLinkEndpoints.OidcCompletedAsync : AuthentikSignInEndpoints.OidcCompletedAsync,
+            OnRemoteFailure = async context =>
+            {
+                context.HandleResponse();
+                var http = context.HttpContext;
+                if (!linking)
                 {
-                    // Correlation has passed. Preserve the binding even if redemption fails.
-                    context.HttpContext.Items[Intent] = context.Properties?.GetString(Intent);
-                    return Task.CompletedTask;
-                },
-                OnTokenValidated = context => ValidateProofAsync(context, settings),
-                OnTicketReceived = AuthentikLinkEndpoints.OidcCompletedAsync,
-                OnRemoteFailure = async context =>
+                    AuthentikSignInEndpoints.Redirect(http, signedIn: false);
+                    return;
+                }
+                var candidate = http.Items[Intent] as string ?? context.Properties?.GetString(Intent);
+                if (Guid.TryParseExact(candidate, "N", out var id))
                 {
-                    context.HandleResponse();
-                    var http = context.HttpContext;
-                    var candidate = http.Items[Intent] as string ?? context.Properties?.GetString(Intent);
-                    if (Guid.TryParseExact(candidate, "N", out var id))
-                    {
-                        await http.RequestServices.GetRequiredService<AuthentikLinkRepository>()
-                            .DiscardUnprovedAsync(id, http.RequestAborted);
-                    }
-                    AuthentikLinkEndpoints.Redirect(http, "failed");
-                },
-            };
-        });
+                    await http.RequestServices.GetRequiredService<AuthentikLinkRepository>()
+                        .DiscardUnprovedAsync(id, http.RequestAborted);
+                }
+                AuthentikLinkEndpoints.Redirect(http, "failed");
+            },
+        };
     }
 
-    private static async Task ValidateProofAsync(TokenValidatedContext context, AuthentikOptions settings)
+    private static async Task ValidateProofAsync(TokenValidatedContext context, AuthentikOptions settings, bool linking)
     {
         var metadata = await context.Options.ConfigurationManager!.GetConfigurationAsync(context.HttpContext.RequestAborted);
         var principal = context.Principal;
@@ -118,9 +135,9 @@ internal static class AuthentikOidc
         {
             context.Fail("Invalid Authentik authorized party.");
         }
-        else if (!long.TryParse(authTime, NumberStyles.None, CultureInfo.InvariantCulture, out var authenticatedAt) ||
+        else if (linking && (!long.TryParse(authTime, NumberStyles.None, CultureInfo.InvariantCulture, out var authenticatedAt) ||
             !long.TryParse(started, NumberStyles.None, CultureInfo.InvariantCulture, out var startedAt) ||
-            authenticatedAt < startedAt - 30 || authenticatedAt > time.GetUtcNow().ToUnixTimeSeconds() + 30)
+            authenticatedAt < startedAt - 30 || authenticatedAt > time.GetUtcNow().ToUnixTimeSeconds() + 30))
         {
             context.Fail("Authentik did not return a fresh identity proof.");
         }

@@ -426,6 +426,21 @@ describe('AuthService', () => {
     expect(service.state()).toEqual({ setupRequired: false, user: null, smtpEnabled: false });
   });
 
+  it('locks immediately and keeps the lock until offline logout can be retried', async () => {
+    service.state.set(admin);
+    const first = firstValueFrom(service.logout());
+    const lockedUser = service.state()?.user;
+    http.expectOne('/api/auth/logout').error(new ProgressEvent('offline'));
+    await expect(first).rejects.toMatchObject({ status: 0 });
+    expect(lockedUser).toBeNull();
+    expect(service.logoutPending()).toBe(true);
+
+    const retry = firstValueFrom(service.logout());
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await retry;
+    expect(service.logoutPending()).toBe(false);
+  });
+
   it('signedOut() forgets the user, the instance stays set up', () => {
     service.state.set(admin);
 

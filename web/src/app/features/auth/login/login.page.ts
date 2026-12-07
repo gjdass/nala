@@ -34,6 +34,12 @@ export class LoginPage {
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
   private readonly invite = this.params.get('invite');
   private readonly integration = this.params.get('integration');
+  protected readonly authentikFailed = ['failed', 'returned'].includes(
+    this.params.get('authentik') ?? '',
+  );
+  protected readonly authentikEnabled = computed(
+    () => !this.invite && !this.integration && this.auth.state()?.authentikEnabled === true,
+  );
 
   protected readonly form = new FormGroup({
     email: new FormControl('', { nonNullable: true, validators: email }),

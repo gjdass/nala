@@ -19,7 +19,11 @@ describe('App', () => {
   };
   const signedOut: AuthState = { setupRequired: false, smtpEnabled: false, user: null };
 
-  const setup = async (running: boolean, auth: AuthState | null = signedIn) => {
+  const setup = async (
+    running: boolean,
+    auth: AuthState | null = signedIn,
+    logoutPending = false,
+  ) => {
     const fake = fakeTimerSource(running ? [fakeTimer()] : []);
     await TestBed.configureTestingModule({
       imports: [App, translocoTesting()],
@@ -28,7 +32,15 @@ describe('App', () => {
         { provide: RUNNING_TIMER_SOURCES, useValue: [fake.source] },
         { provide: SelectedBabyService, useValue: { babies: signal(null) } },
         { provide: EntrySheetService, useValue: { edit: () => of(undefined) } },
-        { provide: AuthService, useValue: { state: signal(auth) } },
+        {
+          provide: AuthService,
+          useValue: {
+            state: signal(auth),
+            logoutPending: signal(logoutPending),
+            logoutSubmitting: signal(false),
+            revalidate: () => of(false),
+          },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(App);
@@ -41,6 +53,13 @@ describe('App', () => {
   it('renders the router outlet', async () => {
     const host = await setup(false);
     expect(host.querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('locks the app and offers retry while the server has not confirmed sign-out', async () => {
+    const host = await setup(false, signedOut, true);
+    expect(host.querySelector('router-outlet')).toBeNull();
+    expect(host.querySelector('nala-bottom-nav')).toBeNull();
+    expect(host.querySelector('button')?.textContent?.trim()).toBe('Retry sign-out');
   });
 
   it('holds the edge guard on every screen, signed in or not, hidden from assistive technology', async () => {
@@ -57,8 +76,12 @@ describe('App', () => {
       TestBed.resetTestingModule();
       const message = (await setup(false, auth)).querySelector('.nala-upright nala-empty-state');
       expect(message).not.toBeNull();
-      expect(message!.querySelector('[data-testid="empty-icon"]')?.textContent?.trim()).toBe('screen_rotation');
-      expect(message!.querySelector('[data-testid="empty-title"]')?.textContent?.trim()).toBe('Turn your phone upright');
+      expect(message!.querySelector('[data-testid="empty-icon"]')?.textContent?.trim()).toBe(
+        'screen_rotation',
+      );
+      expect(message!.querySelector('[data-testid="empty-title"]')?.textContent?.trim()).toBe(
+        'Turn your phone upright',
+      );
     }
   });
 

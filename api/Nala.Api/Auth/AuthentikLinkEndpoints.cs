@@ -45,7 +45,8 @@ internal static class AuthentikLinkEndpoints
 
             if (!context.Request.IsHttps ||
                 !string.Equals(context.Request.Host.Value, settings.Origin!.Authority, StringComparison.OrdinalIgnoreCase) ||
-                (context.Request.Path == AuthentikOptions.Callback && !HttpMethods.IsGet(context.Request.Method)))
+                ((context.Request.Path == AuthentikOptions.Callback || context.Request.Path == AuthentikSignInEndpoints.Callback) &&
+                    !HttpMethods.IsGet(context.Request.Method)))
             {
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 return;

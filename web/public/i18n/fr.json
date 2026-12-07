@@ -18,11 +18,19 @@
       "subtitle": "Créez le compte administrateur de cette instance et nommez votre famille.",
       "submit": "Créer le compte"
     },
+    "logout": {
+      "title": "Déconnexion en attente",
+      "description": "Nala est verrouillé jusqu’à la fermeture de cette session. Rétablissez la connexion et réessayez.",
+      "failed": "La déconnexion a échoué.",
+      "retry": "Réessayer la déconnexion"
+    },
     "login": {
       "title": "Connexion à Nala",
       "subtitle": "Bon retour.",
       "submit": "Se connecter",
       "forgot": "Mot de passe oublié ?",
+      "authentik": "Se connecter avec Authentik",
+      "authentikFailed": "La connexion avec Authentik a échoué. Si vous avez ouvert Nala depuis l’écran d’accueil, revenez-y et réessayez. Vous pouvez aussi vous connecter avec votre mot de passe Nala et associer votre compte Authentik dans les paramètres.",
       "askAdmin": "Mot de passe oublié ? Demandez un lien de réinitialisation à l'administrateur de la famille."
     },
     "forgot": {

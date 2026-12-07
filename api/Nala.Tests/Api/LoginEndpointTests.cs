@@ -168,6 +168,18 @@ public class LoginEndpointTests
     }
 
     [Test]
+    public async Task A_foreign_origin_cannot_log_out_the_current_user()
+    {
+        await LoginAsync(_client);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        request.Headers.Add("Origin", "https://other.example");
+        using var response = await _client.SendAsync(request);
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That((await UserAsync(_client)).ValueKind, Is.EqualTo(JsonValueKind.Object));
+    }
+
+    [Test]
     public async Task Logout_without_a_session_returns_401()
     {
         var response = await _client.PostAsync("/api/auth/logout", null);

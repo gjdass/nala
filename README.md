@@ -51,13 +51,22 @@ The stack serves plain HTTP. Browsers only install the app and run its service w
 
 Logging in needs HTTPS too: the session cookie is `Secure`, so over plain HTTP the browser drops it and you are never logged in (Chrome and Firefox make an exception for `http://localhost`).
 
-### Authentik account linking pilot
+### Authentik sign-in pilot
 
-In a staging instance, create a dedicated confidential Authentik OIDC client with an exact redirect URI of `<NALA_PUBLIC_URL>/api/auth/authentik/callback`. Use Authentik's per-provider issuer and configure its subject mode to use a stable internal identifier. Allow the `openid` and `profile` scopes and include `preferred_username` or `name` in the ID token for the review screen. Verify that the installed provider honors `prompt=login` and `max_age=0` and returns a fresh `auth_time` claim.
+On an isolated HTTPS staging instance, use a confidential Authentik OIDC client with the provider-specific issuer and a subject based on a stable internal identifier. Register both exact redirect URIs, using the canonical `NALA_PUBLIC_URL` origin without a trailing slash:
 
-Set `NALA_AUTHENTIK_ISSUER` to the exact HTTPS issuer from discovery, including any trailing slash. Supply `NALA_AUTHENTIK_CLIENT_ID` and `NALA_AUTHENTIK_CLIENT_SECRET` through protected deployment configuration. Set `NALA_AUTHENTIK_ENABLED=true` to expose linking in Settings. Preserve the public Host header, have the trusted TLS proxy overwrite `X-Forwarded-Proto` with `https`, and keep the Compose HTTP listener private. Omit callback URLs, request bodies, and cookies from proxy logs.
+- `<NALA_PUBLIC_URL>/api/auth/authentik/callback` for account linking
+- `<NALA_PUBLIC_URL>/api/auth/authentik/sign-in/callback` for app sign-in
 
-A caregiver signs in with their Nala password, opens **Settings → Account**, and chooses **Link Authentik account**. After authenticating with Authentik, they review both accounts and confirm the link. Password sign-in continues during this linking pilot. Set `NALA_AUTHENTIK_ENABLED=false` and redeploy to disable linking. The backup keeps confirmed links and excludes pending attempts.
+Both flows use Authorization Code with S256 PKCE. App sign-in requests `openid`. Linking also requests `profile` and requires `preferred_username` or `name` for the confirmation screen. Verify that linking's `prompt=login` and `max_age=0` yield a fresh `auth_time` with the installed Authentik version. Verify the same literal issuer and subject across both flows, repeat sign-ins, and a test restore.
+
+In `.env`, set `NALA_AUTHENTIK_ISSUER` to the exact HTTPS issuer from discovery, including any trailing slash. Supply `NALA_AUTHENTIK_CLIENT_ID` and `NALA_AUTHENTIK_CLIENT_SECRET` through protected deployment configuration. Keep `NALA_AUTHENTIK_ENABLED=false` until the staging client and proxy are ready. Set it to `true` and recreate the API container to enable both flows. Preserve the public Host header, have the trusted TLS proxy overwrite `X-Forwarded-Proto` with `https`, and keep the Compose HTTP listener private. Omit Authentik callback request URLs, query strings, cookies, tokens, and request or response bodies from proxy logs.
+
+A caregiver first signs in with their Nala password, opens **Settings → Account**, and chooses **Link Authentik account**. They sign in to Authentik and confirm the two accounts. On later visits they can choose **Sign in with Authentik** on the login screen. Only a confirmed active identity link grants access to the existing Nala account. Password sign-in remains available, including for invitation and MCP consent continuations.
+
+Nala sign-out ends the current Nala session. An Authentik session can still be used the next time the caregiver chooses **Sign in with Authentik**. Verify Safari and the installed Home Screen app on an iPhone before widening the pilot. From each context, exercise success, cancellation and return after a failed redirect, including retry from the Home Screen, app relaunch, local and offline sign-out, and queued work after switching accounts.
+
+For a routine rollback, set `NALA_AUTHENTIK_ENABLED=false` and recreate the API container. This disables both starts and callbacks and clears pending link attempts. Preserve the database and `nala-keys` volume. Confirmed links, passwords, existing Nala sessions, and Nala's MCP issuer and grants remain available. Existing backups include confirmed links and exclude pending attempts.
 
 ### ChatGPT and Claude integrations
 

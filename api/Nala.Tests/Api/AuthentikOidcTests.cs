@@ -34,29 +34,7 @@ public sealed class AuthentikOidcTests
     public async Task Callback_requires_a_valid_fresh_proof_and_confirmation_from_the_originating_session(string scenario)
     {
         using var provider = new Provider(scenario);
-        await using var factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
-        {
-            Settings = new Dictionary<string, string?>
-            {
-                ["Authentik:Enabled"] = "true",
-                ["Authentik:Issuer"] = Issuer,
-                ["Authentik:ClientId"] = "nala",
-                ["Authentik:ClientSecret"] = "test-secret",
-                ["Nala:PublicUrl"] = "https://localhost",
-                ["Mcp:Enabled"] = "false",
-            },
-            ServiceOverrides = services => services.Configure<OpenIdConnectOptions>("Authentik", options =>
-            {
-                options.Configuration = provider.Configuration;
-                options.Backchannel = new HttpClient(provider, disposeHandler: false);
-                var onFailure = options.Events.OnRemoteFailure;
-                options.Events.OnRemoteFailure = context =>
-                {
-                    provider.Failure = context.Failure;
-                    return onFailure(context);
-                };
-            }),
-        };
+        await using var factory = CreateFactory(provider);
         using var bootstrap = factory.Start();
         using var client = factory.CreateClient(new()
         {
@@ -135,6 +113,146 @@ public sealed class AuthentikOidcTests
         Assert.That(await db.Set<Session>().CountAsync(), Is.EqualTo(1));
     }
 
+    [TestCase("valid")]
+    [TestCase("unlinked")]
+    [TestCase("retired")]
+    [TestCase("deleted")]
+    [TestCase("nonce")]
+    [TestCase("issuer")]
+    [TestCase("audience")]
+    [TestCase("azp")]
+    [TestCase("signature")]
+    [TestCase("unsigned")]
+    [TestCase("expired")]
+    [TestCase("state")]
+    [TestCase("correlation")]
+    [TestCase("cancelled")]
+    public async Task App_sign_in_issues_an_ordinary_session_only_for_a_verified_active_link(string scenario)
+    {
+        using var provider = new Provider(scenario);
+        await using var factory = CreateFactory(provider);
+        using var bootstrap = factory.Start();
+        using var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+            HandleCookies = false,
+        });
+
+        using var setup = await client.PostAsJsonAsync("/api/auth/setup", new
+        {
+            email = "same@example.com",
+            displayName = "Caregiver",
+            password = Password,
+            language = "fr",
+            familyName = "Family",
+        });
+        setup.EnsureSuccessStatusCode();
+        var userId = (await setup.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user").GetProperty("id").GetGuid();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<NalaDbContext>();
+        if (scenario != "unlinked")
+        {
+            db.Add(new AuthentikIdentityLink
+            {
+                Issuer = Issuer,
+                Subject = "local-id-from-provider",
+                UserId = userId,
+                CreatedAt = DateTimeOffset.UtcNow,
+                RetiredAt = scenario == "retired" ? DateTimeOffset.UtcNow : null,
+            });
+            await db.SaveChangesAsync();
+        }
+        if (scenario == "deleted")
+        {
+            await db.Set<Nala.Core.Users.User>().ExecuteUpdateAsync(update =>
+                update.SetProperty(user => user.DeletedAt, DateTimeOffset.UtcNow));
+        }
+
+        string? existingFamilies = null;
+        if (scenario == "valid")
+        {
+            using var original = await SendAsync(client, HttpMethod.Get, "/api/families",
+                [Cookies(setup).Single(value => value.StartsWith("nala.session="))]);
+            original.EnsureSuccessStatusCode();
+            existingFamilies = await original.Content.ReadAsStringAsync();
+        }
+
+        var signIn = Path + "/sign-in";
+        using var challenge = await client.GetAsync(signIn + "?returnUrl=https://other.example/");
+        Assert.That(challenge.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        Assert.That(challenge.Headers.CacheControl?.NoStore, Is.True);
+        var parameters = QueryHelpers.ParseQuery(challenge.Headers.Location!.Query);
+        Assert.That(parameters["redirect_uri"].ToString(), Is.EqualTo("https://localhost" + signIn + "/callback"));
+        Assert.That(parameters["code_challenge_method"].ToString(), Is.EqualTo("S256"));
+        Assert.That(parameters["scope"].ToString(), Is.EqualTo("openid"));
+        Assert.That(parameters.ContainsKey("prompt"), Is.False);
+        provider.Nonce = parameters["nonce"].ToString();
+        var callback = QueryHelpers.AddQueryString(signIn + "/callback", new Dictionary<string, string?>
+        {
+            [scenario == "cancelled" ? "error" : "code"] = scenario == "cancelled" ? "access_denied" : "one-time-code",
+            ["state"] = scenario == "state" ? "invalid-state" : parameters["state"].ToString(),
+        });
+        var oidcCookies = scenario == "correlation" ? [] : Cookies(challenge);
+
+        using var returned = await SendAsync(client, HttpMethod.Get, callback, oidcCookies);
+        Assert.That(returned.StatusCode, Is.EqualTo(HttpStatusCode.SeeOther));
+        Assert.That(returned.Headers.CacheControl?.NoStore, Is.True);
+        Assert.That(returned.Headers.Location?.OriginalString,
+            Is.EqualTo(scenario == "valid" ? "/login?authentik=returned" : "/login?authentik=failed"), provider.Failure?.ToString());
+        var session = Cookies(returned).SingleOrDefault(value => value.StartsWith("nala.session="));
+        if (scenario != "valid")
+        {
+            Assert.That(session, Is.Null);
+            Assert.That(await db.Set<Session>().CountAsync(), Is.EqualTo(1));
+            return;
+        }
+
+        Assert.That(session, Is.Not.Null);
+        Assert.That(returned.Headers.GetValues("Set-Cookie").Single(value => value.StartsWith("nala.session=")).ToLowerInvariant(),
+            Does.Contain("samesite=strict").And.Contain("secure").And.Contain("httponly"));
+        using var state = await SendAsync(client, HttpMethod.Get, "/api/auth/state", [session!]);
+        var user = (await state.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user");
+        Assert.That(user.GetProperty("id").GetGuid(), Is.EqualTo(userId));
+        Assert.That(user.GetProperty("email").GetString(), Is.EqualTo("same@example.com"));
+        Assert.That(user.GetProperty("language").GetString(), Is.EqualTo("fr"));
+        Assert.That(user.GetProperty("isAdmin").GetBoolean(), Is.True);
+        using var families = await SendAsync(client, HttpMethod.Get, "/api/families", [session!]);
+        Assert.That(families.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(await families.Content.ReadAsStringAsync(), Is.EqualTo(existingFamilies));
+        using var staleAccount = new HttpRequestMessage(HttpMethod.Post, "/api/auth/logout");
+        staleAccount.Headers.Add("Cookie", session);
+        staleAccount.Headers.Add("X-Nala-Account", Guid.NewGuid().ToString());
+        using var refused = await client.SendAsync(staleAccount);
+        Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.PreconditionFailed));
+        Assert.That(await db.Set<Session>().CountAsync(), Is.EqualTo(2));
+    }
+
+    private static NalaApiFactory CreateFactory(Provider provider) =>
+        new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        {
+            Settings = new Dictionary<string, string?>
+            {
+                ["Authentik:Enabled"] = "true",
+                ["Authentik:Issuer"] = Issuer,
+                ["Authentik:ClientId"] = "nala",
+                ["Authentik:ClientSecret"] = "test-secret",
+                ["Nala:PublicUrl"] = "https://localhost",
+                ["Mcp:Enabled"] = "false",
+            },
+            ServiceOverrides = services => services.ConfigureAll<OpenIdConnectOptions>(options =>
+            {
+                options.Configuration = provider.Configuration;
+                options.Backchannel = new HttpClient(provider, disposeHandler: false);
+                var onFailure = options.Events.OnRemoteFailure;
+                options.Events.OnRemoteFailure = context =>
+                {
+                    provider.Failure = context.Failure;
+                    return onFailure(context);
+                };
+            }),
+        };
+
     private static IEnumerable<string> Cookies(HttpResponseMessage response) =>
         response.Headers.TryGetValues("Set-Cookie", out var values)
             ? values.Select(value => value.Split(';', 2)[0])
@@ -193,9 +311,10 @@ public sealed class AuthentikOidcTests
                 {
                     ["sub"] = "local-id-from-provider",
                     ["preferred_username"] = "provider-caregiver",
-                    ["email"] = "different@example.com",
+                    ["email"] = scenario == "unlinked" ? "same@example.com" : "different@example.com",
                     ["nonce"] = scenario == "nonce" ? "wrong-nonce" : Nonce,
                     ["auth_time"] = new DateTimeOffset(now.AddMinutes(scenario == "freshness" ? -10 : 0)).ToUnixTimeSeconds(),
+                    ["azp"] = scenario == "azp" ? "other-client" : "nala",
                 },
             });
             return new HttpResponseMessage(HttpStatusCode.OK)

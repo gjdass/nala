@@ -18,11 +18,19 @@
       "subtitle": "Create the admin account for this instance and name your family.",
       "submit": "Create account"
     },
+    "logout": {
+      "title": "Sign-out pending",
+      "description": "Nala is locked until it can end this session. Reconnect and retry sign-out.",
+      "failed": "Sign-out could not be completed.",
+      "retry": "Retry sign-out"
+    },
     "login": {
       "title": "Log in to Nala",
       "subtitle": "Welcome back.",
       "submit": "Log in",
       "forgot": "Forgot password?",
+      "authentik": "Sign in with Authentik",
+      "authentikFailed": "Authentik sign-in could not be completed. If you opened Nala from your Home Screen, return there and try again. You can also sign in with your Nala password and link your Authentik account in Settings.",
       "askAdmin": "Forgot your password? Ask your family's admin for a reset link."
     },
     "forgot": {

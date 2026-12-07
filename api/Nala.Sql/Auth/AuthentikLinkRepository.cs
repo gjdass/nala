@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Nala.Core.Auth;
+using Nala.Core.Users;
 using Npgsql;
 
 namespace Nala.Sql.Auth;
@@ -35,6 +36,28 @@ public sealed class AuthentikLinkRepository(NalaDbContext db)
             .Where(intent => intent.Id == id && intent.ExpiresAt > now && intent.Subject == null)
             .ExecuteUpdateAsync(update => update.SetProperty(intent => intent.Issuer, issuer)
                 .SetProperty(intent => intent.Subject, subject).SetProperty(intent => intent.Label, label), cancellationToken) == 1;
+
+    public async Task<User?> LockLinkedUserAsync(string issuer, string subject, CancellationToken cancellationToken)
+    {
+        // Take the user lock before the link lock, in the same order as account deletion.
+        var users = await db.Set<User>().FromSql($"""
+            SELECT users.* FROM users JOIN authentik_identity_links AS link ON link.user_id = users.id
+            WHERE link.issuer = {issuer} AND link.subject = {subject}
+                AND link.retired_at IS NULL AND users.deleted_at IS NULL
+            FOR UPDATE OF users
+            """).ToListAsync(cancellationToken);
+        if (users.SingleOrDefault() is not { } user)
+        {
+            return null;
+        }
+
+        var links = await db.Database.SqlQuery<Guid>($"""
+            SELECT user_id AS "Value" FROM authentik_identity_links
+            WHERE issuer = {issuer} AND subject = {subject} AND user_id = {user.Id} AND retired_at IS NULL
+            FOR SHARE
+            """).ToListAsync(cancellationToken);
+        return links.Count == 1 ? user : null;
+    }
 
     public Task<bool> HasActiveLinkAsync(Guid userId, CancellationToken cancellationToken) =>
         db.Set<AuthentikIdentityLink>().AnyAsync(link => link.UserId == userId && link.RetiredAt == null, cancellationToken);
