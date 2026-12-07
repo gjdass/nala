@@ -120,6 +120,16 @@
       "save": "Enregistrer",
       "language": "Langue"
     },
+    "authentik": {
+      "title": "Authentik",
+      "review": "Associer votre compte Nala {{ local }} au compte Authentik {{ provider }} ?",
+      "cancel": "Annuler",
+      "confirm": "Confirmer l’association",
+      "linked": "Compte Authentik associé.",
+      "start": "Associer un compte Authentik",
+      "unavailable": "L’association à Authentik est temporairement indisponible.",
+      "failed": "L’association à Authentik a échoué. Recommencez depuis les paramètres."
+    },
     "password": {
       "title": "Changer le mot de passe",
       "submit": "Changer le mot de passe",

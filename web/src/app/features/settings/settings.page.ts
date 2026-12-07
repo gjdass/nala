@@ -27,6 +27,7 @@ import { SettingsSectionComponent } from '../../shared/ui/settings-section/setti
 import { displayName, errorCode, newPassword } from '../auth/auth.validators';
 import { AdminUsersComponent } from './admin-users/admin-users.component';
 import { DeleteAccountDialogComponent } from './delete-account-dialog/delete-account-dialog.component';
+import { SettingsAuthentikComponent } from './settings-authentik/settings-authentik.component';
 import { SettingsBabiesComponent } from './settings-babies/settings-babies.component';
 import { SettingsFamilyComponent } from './settings-family/settings-family.component';
 import { SettingsIntegrationsComponent } from './settings-integrations/settings-integrations.component';
@@ -46,6 +47,7 @@ const SNACK_DURATION = 3000;
     MatFormFieldModule,
     MatInputModule,
     ReactiveFormsModule,
+    SettingsAuthentikComponent,
     SettingsBabiesComponent,
     SettingsFamilyComponent,
     SettingsIntegrationsComponent,
@@ -74,6 +76,10 @@ export class SettingsPage {
   protected readonly langs = LANGS;
   protected readonly themeModes = THEME_MODES;
   protected readonly language = computed(() => this.auth.state()?.user?.language);
+  protected readonly authentikAccount = computed(() => {
+    const state = this.auth.state();
+    return state?.authentikEnabled ? state.user?.email : undefined;
+  });
   protected readonly integrationsEnabled = computed(
     () => this.auth.state()?.integrationsEnabled === true,
   );

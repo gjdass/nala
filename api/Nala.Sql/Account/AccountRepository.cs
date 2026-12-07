@@ -23,6 +23,8 @@ public class AccountRepository(NalaDbContext db) : IAccountRepository
         await db.Set<Invitation>()
             .Where(i => i.CreatedByUserId == user.Id && i.UsedAt == null && i.RevokedAt == null && i.ExpiresAt > now)
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAt, now), cancellationToken);
+        await db.Set<AuthentikIdentityLink>().Where(link => link.UserId == user.Id && link.RetiredAt == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(link => link.RetiredAt, now), cancellationToken);
         await db.Set<Session>().Where(s => s.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

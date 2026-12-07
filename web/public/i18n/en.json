@@ -120,6 +120,16 @@
       "save": "Save",
       "language": "Language"
     },
+    "authentik": {
+      "title": "Authentik",
+      "review": "Link your Nala account {{ local }} to Authentik account {{ provider }}?",
+      "cancel": "Cancel",
+      "confirm": "Confirm link",
+      "linked": "Authentik account linked.",
+      "start": "Link Authentik account",
+      "unavailable": "Authentik linking is temporarily unavailable.",
+      "failed": "The Authentik link could not be completed. Start again from Settings."
+    },
     "password": {
       "title": "Change password",
       "submit": "Change password",

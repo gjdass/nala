@@ -1,0 +1,216 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+using Nala.Core.Auth;
+using Nala.Sql;
+using Nala.Tests.Support;
+
+namespace Nala.Tests.Api;
+
+public sealed class AuthentikOidcTests
+{
+    private const string Path = "/api/auth/authentik";
+    private const string Issuer = "https://identity.example/application/o/nala/";
+    private const string Password = "correct horse battery";
+
+    [TestCase("valid")]
+    [TestCase("nonce")]
+    [TestCase("issuer")]
+    [TestCase("audience")]
+    [TestCase("signature")]
+    [TestCase("unsigned")]
+    [TestCase("expired")]
+    [TestCase("state")]
+    [TestCase("correlation")]
+    [TestCase("freshness")]
+    public async Task Callback_requires_a_valid_fresh_proof_and_confirmation_from_the_originating_session(string scenario)
+    {
+        using var provider = new Provider(scenario);
+        await using var factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        {
+            Settings = new Dictionary<string, string?>
+            {
+                ["Authentik:Enabled"] = "true",
+                ["Authentik:Issuer"] = Issuer,
+                ["Authentik:ClientId"] = "nala",
+                ["Authentik:ClientSecret"] = "test-secret",
+                ["Nala:PublicUrl"] = "https://localhost",
+                ["Mcp:Enabled"] = "false",
+            },
+            ServiceOverrides = services => services.Configure<OpenIdConnectOptions>("Authentik", options =>
+            {
+                options.Configuration = provider.Configuration;
+                options.Backchannel = new HttpClient(provider, disposeHandler: false);
+                var onFailure = options.Events.OnRemoteFailure;
+                options.Events.OnRemoteFailure = context =>
+                {
+                    provider.Failure = context.Failure;
+                    return onFailure(context);
+                };
+            }),
+        };
+        using var bootstrap = factory.Start();
+        using var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+            HandleCookies = false,
+        });
+
+        using var setup = await client.PostAsJsonAsync("/api/auth/setup", new
+        {
+            email = "caregiver@example.com",
+            displayName = "Caregiver",
+            password = Password,
+            language = "en",
+            familyName = "Family",
+        });
+        Assert.That(setup.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        var state = await setup.Content.ReadFromJsonAsync<JsonElement>();
+        var userId = state.GetProperty("user").GetProperty("id").GetGuid();
+        var sessionCookie = Cookies(setup).Single(value => value.StartsWith("nala.session="));
+
+        using var status = await SendAsync(client, HttpMethod.Get, Path, [sessionCookie]);
+        var requestToken = (await status.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("requestToken").GetString()!;
+        string[] localCookies = [sessionCookie, .. Cookies(status)];
+        using var challenge = await SendAsync(client, HttpMethod.Post, Path + "/start", localCookies,
+            ("__RequestVerificationToken", requestToken), ("password", Password));
+        Assert.That(challenge.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+        var parameters = QueryHelpers.ParseQuery(challenge.Headers.Location!.Query);
+        Assert.That(parameters["redirect_uri"].ToString(), Is.EqualTo("https://localhost" + Path + "/callback"));
+        Assert.That(parameters["code_challenge_method"].ToString(), Is.EqualTo("S256"));
+        Assert.That(parameters["prompt"].ToString(), Is.EqualTo("login"));
+        Assert.That(parameters["max_age"].ToString(), Is.EqualTo("0"));
+        provider.Nonce = parameters["nonce"].ToString();
+
+        var callback = QueryHelpers.AddQueryString(Path + "/callback", new Dictionary<string, string?>
+        {
+            ["code"] = "one-time-code",
+            ["state"] = scenario == "state" ? "invalid-state" : parameters["state"].ToString(),
+        });
+        // A cross-site top-level callback receives OIDC cookies, while the Strict Nala session is absent.
+        var oidcCookies = scenario == "correlation" ? [] : Cookies(challenge);
+        using var returned = await SendAsync(client, HttpMethod.Get, callback, oidcCookies);
+        Assert.That(returned.StatusCode, Is.EqualTo(HttpStatusCode.SeeOther));
+        Assert.That(returned.Headers.CacheControl?.NoStore, Is.True);
+        Assert.That(Cookies(returned).Any(value => value.StartsWith("nala.session=")), Is.False);
+        if (scenario != "valid")
+        {
+            Assert.That(returned.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=failed"));
+            Assert.That(Cookies(returned).Any(value => value.StartsWith("__Host-nala.authentik-review=")), Is.False);
+            return;
+        }
+
+        Assert.That(returned.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=review"), provider.Failure?.ToString());
+        Assert.That(provider.TokenRequest, Does.Contain("code_verifier=").And.Contain("client_secret=test-secret"));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<NalaDbContext>();
+        Assert.That(await db.Set<AuthentikIdentityLink>().AnyAsync(), Is.False);
+
+        using var replay = await SendAsync(client, HttpMethod.Get, callback, Cookies(challenge));
+        Assert.That(replay.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=failed"));
+        string[] reviewCookies = [.. localCookies, Cookies(returned).Single(value => value.StartsWith("__Host-nala.authentik-review="))];
+        using var review = await SendAsync(client, HttpMethod.Get, Path, reviewCookies);
+        var proof = await review.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.That(proof.GetProperty("account").GetString(), Is.EqualTo("provider-caregiver"));
+        var id = proof.GetProperty("reviewId").GetString()!;
+        using var mismatchedReview = await SendAsync(client, HttpMethod.Post, Path + "/confirm", reviewCookies,
+            ("__RequestVerificationToken", requestToken), ("reviewId", Guid.NewGuid().ToString("N")));
+        Assert.That(mismatchedReview.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=failed"));
+        Assert.That(await db.Set<AuthentikIdentityLink>().AnyAsync(), Is.False);
+
+        using var confirmed = await SendAsync(client, HttpMethod.Post, Path + "/confirm", reviewCookies,
+            ("__RequestVerificationToken", requestToken), ("reviewId", id));
+        Assert.That(confirmed.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=linked"));
+        var link = await db.Set<AuthentikIdentityLink>().SingleAsync();
+        Assert.That((link.UserId, link.Issuer, link.Subject), Is.EqualTo((userId, Issuer, "local-id-from-provider")));
+        Assert.That(await db.Set<Session>().CountAsync(), Is.EqualTo(1));
+    }
+
+    private static IEnumerable<string> Cookies(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values)
+            ? values.Select(value => value.Split(';', 2)[0])
+            : [];
+
+    private static async Task<HttpResponseMessage> SendAsync(
+        HttpClient client, HttpMethod method, string path, IEnumerable<string> cookies, params (string Key, string Value)[] form)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.TryAddWithoutValidation("Cookie", string.Join("; ", cookies));
+        if (form.Length > 0)
+        {
+            request.Content = new FormUrlEncodedContent(form.Select(pair => KeyValuePair.Create(pair.Key, pair.Value)));
+        }
+        return await client.SendAsync(request);
+    }
+
+    private sealed class Provider : HttpMessageHandler
+    {
+        private readonly string scenario;
+        private readonly RSA key = RSA.Create(2048);
+
+        public Provider(string scenario)
+        {
+            this.scenario = scenario;
+            Configuration = new OpenIdConnectConfiguration
+            {
+                Issuer = Issuer,
+                AuthorizationEndpoint = Issuer + "authorize",
+                TokenEndpoint = Issuer + "token",
+            };
+            Configuration.SigningKeys.Add(new RsaSecurityKey(key.ExportParameters(false)) { KeyId = "test-key" });
+        }
+
+        public OpenIdConnectConfiguration Configuration { get; }
+        public string Nonce { get; set; } = "";
+        public Exception? Failure { get; set; }
+        public string? TokenRequest { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Assert.That(request.RequestUri?.AbsoluteUri, Is.EqualTo(Configuration.TokenEndpoint));
+            TokenRequest = await request.Content!.ReadAsStringAsync(cancellationToken);
+            using var otherKey = scenario == "signature" ? RSA.Create(2048) : null;
+            var now = DateTime.UtcNow;
+            var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+            {
+                Issuer = scenario == "issuer" ? Issuer.TrimEnd('/') : Issuer,
+                Audience = scenario == "audience" ? "nala/" : "nala",
+                IssuedAt = scenario == "expired" ? now.AddMinutes(-10) : now,
+                NotBefore = now.AddMinutes(-10),
+                Expires = now.AddMinutes(scenario == "expired" ? -5 : 5),
+                SigningCredentials = scenario == "unsigned" ? null :
+                    new SigningCredentials(new RsaSecurityKey(otherKey ?? key) { KeyId = "test-key" }, SecurityAlgorithms.RsaSha256),
+                Claims = new Dictionary<string, object>
+                {
+                    ["sub"] = "local-id-from-provider",
+                    ["preferred_username"] = "provider-caregiver",
+                    ["email"] = "different@example.com",
+                    ["nonce"] = scenario == "nonce" ? "wrong-nonce" : Nonce,
+                    ["auth_time"] = new DateTimeOffset(now.AddMinutes(scenario == "freshness" ? -10 : 0)).ToUnixTimeSeconds(),
+                },
+            });
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new { id_token = token, access_token = "upstream-only", token_type = "Bearer" }),
+            };
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                key.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+}

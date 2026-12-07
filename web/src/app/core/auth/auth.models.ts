@@ -10,6 +10,7 @@ export interface CurrentUser {
 
 export interface AuthState {
   integrationsEnabled?: boolean;
+  authentikEnabled?: boolean;
   /** True while the instance has no user: the first visitor creates the admin. */
   setupRequired: boolean;
   user: CurrentUser | null;

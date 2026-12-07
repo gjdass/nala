@@ -1,0 +1,53 @@
+<h3>{{ 'settings.authentik.title' | transloco }}</h3>
+
+@if (status.error()) {
+  <p role="alert">{{ 'settings.authentik.unavailable' | transloco }}</p>
+} @else if (status.hasValue()) {
+  @let link = status.value();
+  @if (link.account && link.reviewId) {
+    <p>
+      {{
+        'settings.authentik.review' | transloco: { local: localAccount(), provider: link.account }
+      }}
+    </p>
+    <form method="post" action="/api/auth/authentik/confirm" ngNoForm>
+      <input type="hidden" name="__RequestVerificationToken" [value]="link.requestToken" />
+      <input type="hidden" name="reviewId" [value]="link.reviewId" />
+      <div class="actions">
+        <button mat-button type="submit" formaction="/api/auth/authentik/cancel">
+          {{ 'settings.authentik.cancel' | transloco }}
+        </button>
+        <button mat-flat-button type="submit">
+          {{ 'settings.authentik.confirm' | transloco }}
+        </button>
+      </div>
+    </form>
+  } @else {
+    @if (outcome === 'failed' || outcome === 'review') {
+      <p role="alert">{{ 'settings.authentik.failed' | transloco }}</p>
+    }
+    @if (link.linked) {
+      <p role="status">{{ 'settings.authentik.linked' | transloco }}</p>
+    } @else {
+      <form method="post" action="/api/auth/authentik/start" ngNoForm>
+        <input type="hidden" name="__RequestVerificationToken" [value]="link.requestToken" />
+        <input type="hidden" name="username" [value]="localAccount()" autocomplete="username" />
+        <mat-form-field>
+          <mat-label>{{ 'auth.fields.currentPassword' | transloco }}</mat-label>
+          <input
+            matInput
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+        </mat-form-field>
+        <div class="actions">
+          <button mat-stroked-button type="submit">
+            {{ 'settings.authentik.start' | transloco }}
+          </button>
+        </div>
+      </form>
+    }
+  }
+}

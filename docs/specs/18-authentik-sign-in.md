@@ -1,6 +1,7 @@
 # 18 — Authentik sign-in for the Nala app
 
-Status: idea · review draft  
+Status: in progress
+
 Baseline: `master` at [a3f9965](https://github.com/gjdass/nala/commit/a3f9965f6b10023dff9f592752f139e0fd2165b2)
 
 ## Goal
