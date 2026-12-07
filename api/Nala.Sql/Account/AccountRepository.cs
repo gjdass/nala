@@ -4,6 +4,7 @@ using Nala.Core.Auth;
 using Nala.Core.Families;
 using Nala.Core.Invitations;
 using Nala.Core.Users;
+using Nala.Sql.Auth;
 
 namespace Nala.Sql.Account;
 
@@ -25,6 +26,7 @@ public class AccountRepository(NalaDbContext db) : IAccountRepository
             .ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAt, now), cancellationToken);
         await db.Set<AuthentikIdentityLink>().Where(link => link.UserId == user.Id && link.RetiredAt == null)
             .ExecuteUpdateAsync(update => update.SetProperty(link => link.RetiredAt, now), cancellationToken);
+        await db.Set<AuthentikRecovery>().Where(recovery => recovery.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
         await db.Set<Session>().Where(s => s.UserId == user.Id).ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }

@@ -10,6 +10,8 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Nala.Core.Auth;
+using Nala.Core.Families;
+using Nala.Core.Integrations;
 using Nala.Sql;
 using Nala.Tests.Support;
 
@@ -228,9 +230,128 @@ public sealed class AuthentikOidcTests
         Assert.That(await db.Set<Session>().CountAsync(), Is.EqualTo(2));
     }
 
-    private static NalaApiFactory CreateFactory(Provider provider) =>
+    [TestCase("replace")]
+    [TestCase("cancel")]
+    [TestCase("incident")]
+    [TestCase("expired")]
+    public async Task Recovery_requires_an_admin_then_the_caregivers_existing_account_and_fresh_provider_proof(string scenario)
+    {
+        using var provider = new Provider("valid") { Subject = "replacement-fixture" };
+        var time = new FixedTimeProvider(DateTimeOffset.UtcNow);
+        await using var factory = CreateFactory(provider, time);
+        using var admin = factory.Start();
+        using var caregiver = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+        });
+        var setup = await admin.PostAsJsonAsync("/api/auth/setup", new
+        {
+            email = "admin@example.com",
+            displayName = "Admin",
+            password = Password,
+            language = "en",
+            familyName = "Admin family",
+        });
+        setup.EnsureSuccessStatusCode();
+        var adminId = (await setup.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user").GetProperty("id").GetGuid();
+        Assert.That((await admin.PostAsync($"{Path}/admin/{adminId}/start", null)).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        var invitation = await admin.PostAsync("/api/admin/invitations", null);
+        invitation.EnsureSuccessStatusCode();
+        var inviteToken = (await invitation.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        var register = await caregiver.PostAsJsonAsync($"/api/auth/invitations/{inviteToken}/register", new
+        {
+            email = "caregiver@example.com",
+            displayName = "Caregiver",
+            password = Password,
+            language = "fr",
+            familyName = "Caregiver family",
+        });
+        register.EnsureSuccessStatusCode();
+        var userId = (await register.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user").GetProperty("id").GetGuid();
+        var families = await caregiver.GetStringAsync("/api/families");
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<NalaDbContext>();
+        db.Add(new AuthentikIdentityLink
+        {
+            Issuer = Issuer,
+            Subject = "retired-fixture",
+            UserId = userId,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        var familyId = await db.Set<Membership>().Where(member => member.UserId == userId).Select(member => member.FamilyId).SingleAsync();
+        db.Add(new IntegrationGrant(Guid.NewGuid(), userId, familyId, "synthetic-client", "synthetic-authorization"));
+        await db.SaveChangesAsync();
+
+        var adminPath = $"{Path}/admin/{userId}";
+        Assert.That((await caregiver.GetAsync(adminPath)).StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        var adminStatus = await admin.GetFromJsonAsync<JsonElement>(adminPath);
+        var requestToken = adminStatus.GetProperty("requestToken").GetString()!;
+        var action = scenario == "incident" ? "revoke" : "start";
+        Assert.That((await admin.PostAsync(adminPath + "/" + action, new FormUrlEncodedContent([
+            KeyValuePair.Create("password", Password), KeyValuePair.Create("verified", "true"),
+        ]))).StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That((await admin.PostAsync(adminPath + "/" + action, RecoveryForm(requestToken, "wrong-password"))).StatusCode,
+            Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That((await admin.PostAsync(adminPath + "/" + action, RecoveryForm(requestToken))).StatusCode,
+            Is.EqualTo(HttpStatusCode.NoContent));
+        Assert.That((await caregiver.GetAsync("/api/families")).StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+        Assert.That(await db.Set<AuthentikIdentityLink>().AsNoTracking().AnyAsync(link => link.UserId == userId && link.RetiredAt == null), Is.False);
+
+        Assert.That(await db.Set<IntegrationGrant>().AnyAsync(grant => grant.UserId == userId), Is.EqualTo(scenario != "incident"));
+        if (scenario == "expired")
+        {
+            time.Now += TimeSpan.FromMinutes(31);
+        }
+
+        if (scenario == "cancel")
+        {
+            Assert.That((await admin.PostAsync(adminPath + "/cancel", RecoveryForm(requestToken))).StatusCode,
+                Is.EqualTo(HttpStatusCode.NoContent));
+        }
+
+        var login = await caregiver.PostAsJsonAsync("/api/auth/login", new { email = "caregiver@example.com", password = Password });
+        login.EnsureSuccessStatusCode();
+        var linkStatus = await caregiver.GetFromJsonAsync<JsonElement>(Path);
+        Assert.That(linkStatus.GetProperty("recoveryRequired").GetBoolean(), Is.True);
+        var caregiverToken = linkStatus.GetProperty("requestToken").GetString()!;
+        var begin = await caregiver.PostAsync(Path + "/start", new FormUrlEncodedContent([
+            KeyValuePair.Create("__RequestVerificationToken", caregiverToken), KeyValuePair.Create("password", Password),
+        ]));
+        if (scenario != "replace")
+        {
+            Assert.That(begin.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=failed"));
+            return;
+        }
+
+        var challenge = QueryHelpers.ParseQuery(begin.Headers.Location!.Query);
+        Assert.That(challenge["prompt"].ToString(), Is.EqualTo("login"));
+        provider.Nonce = challenge["nonce"].ToString();
+        using var callback = await caregiver.GetAsync(QueryHelpers.AddQueryString(Path + "/callback",
+            new Dictionary<string, string?> { ["code"] = "synthetic-recovery", ["state"] = challenge["state"] }));
+        Assert.That(callback.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=review"));
+        var review = await caregiver.GetFromJsonAsync<JsonElement>(Path);
+        using var confirm = await caregiver.PostAsync(Path + "/confirm", new FormUrlEncodedContent([
+            KeyValuePair.Create("__RequestVerificationToken", caregiverToken),
+            KeyValuePair.Create("reviewId", review.GetProperty("reviewId").GetString()!),
+        ]));
+        Assert.That(confirm.Headers.Location?.OriginalString, Is.EqualTo("/settings?authentik=linked"));
+        Assert.That(await caregiver.GetStringAsync("/api/families"), Is.EqualTo(families));
+        var links = await db.Set<AuthentikIdentityLink>().AsNoTracking().Where(link => link.UserId == userId).ToListAsync();
+        Assert.That(links.Single(link => link.RetiredAt == null).Subject, Is.EqualTo(provider.Subject));
+        Assert.That(links.Single(link => link.RetiredAt != null).Subject, Is.EqualTo("retired-fixture"));
+    }
+
+    private static FormUrlEncodedContent RecoveryForm(string token, string password = Password) => new([
+        KeyValuePair.Create("__RequestVerificationToken", token),
+        KeyValuePair.Create("password", password),
+        KeyValuePair.Create("verified", "true"),
+    ]);
+
+    private static NalaApiFactory CreateFactory(Provider provider, TimeProvider? time = null) =>
         new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
         {
+            Time = time,
             Settings = new Dictionary<string, string?>
             {
                 ["Authentik:Enabled"] = "true",
@@ -288,6 +409,7 @@ public sealed class AuthentikOidcTests
         }
 
         public OpenIdConnectConfiguration Configuration { get; }
+        public string Subject { get; init; } = "local-id-from-provider";
         public string Nonce { get; set; } = "";
         public Exception? Failure { get; set; }
         public string? TokenRequest { get; private set; }
@@ -309,7 +431,7 @@ public sealed class AuthentikOidcTests
                     new SigningCredentials(new RsaSecurityKey(otherKey ?? key) { KeyId = "test-key" }, SecurityAlgorithms.RsaSha256),
                 Claims = new Dictionary<string, object>
                 {
-                    ["sub"] = "local-id-from-provider",
+                    ["sub"] = Subject,
                     ["preferred_username"] = "provider-caregiver",
                     ["email"] = scenario == "unlinked" ? "same@example.com" : "different@example.com",
                     ["nonce"] = scenario == "nonce" ? "wrong-nonce" : Nonce,

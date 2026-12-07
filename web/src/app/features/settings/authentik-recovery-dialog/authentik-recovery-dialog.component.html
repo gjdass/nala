@@ -1,0 +1,43 @@
+<h2 mat-dialog-title>{{ 'settings.authentik.manageTitle' | transloco: { name: user.displayName } }}</h2>
+<form [formGroup]="form" (ngSubmit)="confirm()">
+  <mat-dialog-content>
+    @if (status(); as link) {
+      @if (!link.hasHistory) {
+        <p>{{ 'settings.authentik.noLink' | transloco }}</p>
+      } @else if (action(); as chosen) {
+        <p>{{ 'settings.authentik.action.' + chosen + '.detail' | transloco }}</p>
+        @if (chosen === 'start') {
+          <p><mat-checkbox formControlName="verified">{{ 'settings.authentik.verified' | transloco }}</mat-checkbox></p>
+        }
+        <mat-form-field>
+          <mat-label>{{ 'auth.fields.currentPassword' | transloco }}</mat-label>
+          <input matInput type="password" formControlName="password" autocomplete="current-password" required />
+        </mat-form-field>
+      } @else {
+        @if (link.recoveryExpiresAt; as expiry) {
+          <p>{{ 'settings.authentik.approvalExpires' | transloco: { date: expiry | nalaDateTime } }}</p>
+        } @else if (!link.canRecover) {
+          <p>{{ 'settings.authentik.soleAdmin' | transloco }}</p>
+        }
+        @if (link.canRecover) {
+          <button mat-button type="button" (click)="choose('start')">{{ 'settings.authentik.action.start.label' | transloco }}</button>
+        }
+        @if (link.recoveryExpiresAt && link.canRecover) {
+          <button mat-button type="button" (click)="choose('cancel')">{{ 'settings.authentik.action.cancel.label' | transloco }}</button>
+        }
+        <button mat-button type="button" (click)="choose('revoke')">{{ 'settings.authentik.action.revoke.label' | transloco }}</button>
+      }
+    }
+    @if (failed()) {
+      <p role="alert">{{ 'settings.authentik.manageFailed' | transloco }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button mat-button mat-dialog-close type="button" [disabled]="busy()">{{ 'settings.authentik.cancel' | transloco }}</button>
+    @if (action(); as chosen) {
+      <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || (chosen === 'start' && !form.controls.verified.value)">
+        {{ 'settings.authentik.action.' + chosen + '.label' | transloco }}
+      </button>
+    }
+  </mat-dialog-actions>
+</form>

@@ -4,7 +4,7 @@
 #   scripts/db-backup.sh [file]     default file: backups/nala-<UTC timestamp>.sql.gz
 #
 # The schema is not dumped: the API creates it from its EF Core migrations. Every table of the public
-# schema is dumped except __EFMigrationsHistory and Authentik transactions in progress.
+# schema is dumped except __EFMigrationsHistory and Authentik transactions and recovery approvals in progress.
 # The first line records the latest applied migration; scripts/db-restore.sh only restores into a database
 # on that same migration. Run from any directory, with the stack up (`docker compose up -d`).
 # Keep in sync with the schema: see "Backup scripts" in api/CLAUDE.md.
@@ -27,7 +27,8 @@ trap 'rm -f "$tmp"' EXIT
   echo "-- nala-backup migration=$migration"
   echo "-- created $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   db 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --data-only --disable-triggers --no-owner --no-privileges \
-    --schema=public --exclude-table=public.\"__EFMigrationsHistory\" --exclude-table-data=public.authentik_link_intents'
+    --schema=public --exclude-table=public.\"__EFMigrationsHistory\" --exclude-table-data=public.authentik_link_intents \
+    --exclude-table-data=public.authentik_recoveries'
 } | gzip >"$tmp"
 mv "$tmp" "$out"
 echo "Backup written to $out (migration $migration)"

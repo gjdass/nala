@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -11,6 +11,7 @@ import { take } from 'rxjs';
 import { AdminUser } from '../../../core/admin/admin.models';
 import { AdminService } from '../../../core/admin/admin.service';
 import { DateTimePipe, formatDateTime } from '../../../core/i18n/date-time';
+import { AuthentikRecoveryDialogComponent } from '../authentik-recovery-dialog/authentik-recovery-dialog.component';
 import { MemberListItemComponent } from '../../../shared/ui/member-list-item/member-list-item.component';
 import {
   ShareLinkDialogComponent,
@@ -40,7 +41,10 @@ export class AdminUsersComponent {
   private readonly dialog = inject(MatDialog);
   private readonly snackBar = inject(MatSnackBar);
   private readonly transloco = inject(TranslocoService);
-  private readonly origin = inject(DOCUMENT).location.origin;
+  private readonly document = inject(DOCUMENT);
+  private readonly origin = this.document.location.origin;
+
+  readonly authentikEnabled = input(false);
 
   protected readonly users = signal<AdminUser[]>([]);
   protected readonly loadError = signal<string | null>(null);
@@ -68,6 +72,21 @@ export class AdminUsersComponent {
         },
       });
     });
+  }
+
+  protected authentikRecovery(user: AdminUser): void {
+    this.dialog
+      .open<AuthentikRecoveryDialogComponent, AdminUser, boolean>(AuthentikRecoveryDialogComponent, {
+        data: user,
+      })
+      .afterClosed()
+      .subscribe((applied) => {
+        if (applied && user.isAdmin) {
+          this.document.defaultView?.location.replace('/login');
+        } else if (applied) {
+          this.notify('settings.authentik.manageDone');
+        }
+      });
   }
 
   private load(): void {

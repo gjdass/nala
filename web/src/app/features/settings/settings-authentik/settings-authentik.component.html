@@ -28,6 +28,8 @@
     }
     @if (link.linked) {
       <p role="status">{{ 'settings.authentik.linked' | transloco }}</p>
+    } @else if (link.recoveryRequired && !link.recoveryExpiresAt) {
+      <p>{{ 'settings.authentik.recoveryRequired' | transloco }}</p>
     } @else {
       <form method="post" action="/api/auth/authentik/start" ngNoForm>
         <input type="hidden" name="__RequestVerificationToken" [value]="link.requestToken" />
@@ -44,7 +46,7 @@
         </mat-form-field>
         <div class="actions">
           <button mat-stroked-button type="submit">
-            {{ 'settings.authentik.start' | transloco }}
+            {{ (link.recoveryRequired ? 'settings.authentik.replace' : 'settings.authentik.start') | transloco }}
           </button>
         </div>
       </form>

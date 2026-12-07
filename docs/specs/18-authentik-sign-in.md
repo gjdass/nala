@@ -94,6 +94,14 @@ With the pilot flag enabled, the app login page opens `GET /api/auth/authentik/s
 
 The pilot uses local sign-out. Pending offline logout locks this tab and requires a retry. Offline entry requests include their originating Nala account ID so the server rejects a replay if the browser's current session belongs to another account. Password login remains available, including on invitation and MCP consent continuation screens.
 
+## Slice 3 recovery policy
+
+An instance admin independently verifies a caregiver through a trusted channel before approving a replacement from **Settings → Instance → Accounts**. The admin confirms the action with their own Nala password. Approval retires the old pair, revokes the caregiver’s current Nala sessions, and opens a 30-minute window for the caregiver to sign in locally and complete the existing password and fresh Authentik proof and review. A successful replacement consumes the approval. Retired pairs stay reserved. Cancelling, expiry, or disabling the pilot closes the window and keeps local password access available. The admin can issue another approval after re-verifying the caregiver. The admin can revoke a compromised link separately, which also revokes existing Nala sessions and delegated MCP grants. Routine recovery retains MCP grants. Both actions preserve the caregiver’s account ID and family permissions.
+
+The instance has one admin. The admin can revoke their own compromised link with their Nala password and continue through local password recovery. Authentik replacement for the sole admin stays gated on an independently verified recovery procedure.
+
+The password-only deployment retains its existing offline logout behavior. When the Authentik pilot is on, a logout retry against another account’s browser session reports that the original session could not be ended. The tab stays locked until the user chooses to continue and the app reloads auth state. The retry leaves both sessions and queues alone.
+
 ## Open questions
 
 - Confirm the canonical issuer and intended immutable subject configuration in a test provider, plus the supported iOS versions and callback behavior.

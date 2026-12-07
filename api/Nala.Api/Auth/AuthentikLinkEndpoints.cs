@@ -70,11 +70,12 @@ internal static class AuthentikLinkEndpoints
     {
         var user = AuthEndpoints.CurrentUser(context)!;
         var session = AuthEndpoints.CurrentSessionId(context.User)!.Value;
-        var linked = await links.HasActiveLinkAsync(user.Id, context.RequestAborted);
+        var now = time.GetUtcNow();
+        var status = await links.GetStatusAsync(user.Id, now, context.RequestAborted);
         AuthentikLinkIntent? proof = null;
         if (ReviewId(context) is { } id)
         {
-            proof = await links.ReviewAsync(id, user.Id, session, time.GetUtcNow(), context.RequestAborted);
+            proof = status.CanLink ? await links.ReviewAsync(id, user.Id, session, now, context.RequestAborted) : null;
             if (proof is null)
             {
                 await links.DiscardAsync(id, context.RequestAborted);
@@ -84,7 +85,15 @@ internal static class AuthentikLinkEndpoints
 
         var tokens = antiforgery.GetAndStoreTokens(context);
         context.Response.Headers.CacheControl = "no-store";
-        return Results.Ok(new { linked, account = proof?.Label, reviewId = proof?.Id.ToString("N"), requestToken = tokens.RequestToken });
+        return Results.Ok(new
+        {
+            status.Linked,
+            status.RecoveryRequired,
+            status.RecoveryExpiresAt,
+            account = proof?.Label,
+            reviewId = proof?.Id.ToString("N"),
+            requestToken = tokens.RequestToken,
+        });
     }
 
     private static async Task<IResult> StartAsync(
@@ -118,7 +127,17 @@ internal static class AuthentikLinkEndpoints
         properties.Items[AuthentikOidc.Intent] = id.ToString("N");
         properties.Items[AuthentikOidc.Started] = now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
         logger.LogInformation("Authentik link started by user {UserId}", user.Id);
-        return Results.Challenge(properties, [AuthentikOptions.Scheme]);
+        try
+        {
+            await context.ChallengeAsync(AuthentikOptions.Scheme, properties);
+            return Results.Empty;
+        }
+        catch (InvalidOperationException) when (!context.Response.HasStarted)
+        {
+            await links.DiscardUnprovedAsync(id, context.RequestAborted);
+            logger.LogWarning("Unable to start Authentik linking for user {UserId}", user.Id);
+            return SettingsResult("failed");
+        }
     }
 
     internal static async Task OidcCompletedAsync(TicketReceivedContext ticket)
@@ -218,7 +237,7 @@ internal static class AuthentikLinkEndpoints
     private static Guid? ReviewId(HttpContext context) =>
         Guid.TryParseExact(context.Request.Cookies[ReviewCookie], "N", out var id) ? id : null;
 
-    private static async Task<bool> ValidateFormAsync(HttpContext context, IAntiforgery antiforgery)
+    internal static async Task<bool> ValidateFormAsync(HttpContext context, IAntiforgery antiforgery)
     {
         if (!context.Request.HasFormContentType)
         {

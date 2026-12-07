@@ -66,7 +66,11 @@ A caregiver first signs in with their Nala password, opens **Settings → Accoun
 
 Nala sign-out ends the current Nala session. An Authentik session can still be used the next time the caregiver chooses **Sign in with Authentik**. Verify Safari and the installed Home Screen app on an iPhone before widening the pilot. From each context, exercise success, cancellation and return after a failed redirect, including retry from the Home Screen, app relaunch, local and offline sign-out, and queued work after switching accounts.
 
-For a routine rollback, set `NALA_AUTHENTIK_ENABLED=false` and recreate the API container. This disables both starts and callbacks and clears pending link attempts. Preserve the database and `nala-keys` volume. Confirmed links, passwords, existing Nala sessions, and Nala's MCP issuer and grants remain available. Existing backups include confirmed links and exclude pending attempts.
+For a lost or incorrect Authentik link, first verify the caregiver through a trusted channel. In **Settings → Instance → Accounts → Manage Authentik link**, approve the replacement and confirm with your Nala password. The former link is retired and the caregiver’s Nala sessions end. They have 30 minutes to sign in with their Nala password, choose **Link a replacement Authentik account**, and confirm their new identity. Cancel an unused approval from the same account menu. The retired pair stays reserved. Use the existing Nala reset-link flow if the caregiver needs a new local password.
+
+If you suspect takeover, choose **Revoke compromised link**. This also revokes the caregiver’s MCP connections. The instance admin can revoke their own link and use local password access. An independently verified replacement procedure for the sole admin is a prerequisite for relying on Authentik for admin recovery.
+
+For a routine rollback, set `NALA_AUTHENTIK_ENABLED=false` and recreate the API container. This disables starts, callbacks, and Authentik recovery actions, and clears pending link attempts and replacement approvals. Preserve the database and `nala-keys` volume. Confirmed links, passwords, existing Nala sessions, and Nala's MCP issuer and grants remain available. Backups include confirmed and retired links and exclude pending attempts and replacement approvals. If you need to restore the previous app binary, disable Authentik first, keep the upgraded database schema and keys, and recreate both application containers from the previous build.
 
 ### ChatGPT and Claude integrations
 

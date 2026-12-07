@@ -20,3 +20,13 @@ export interface ResetLinkToken {
 }
 
 export type ResetLinkResult = { ok: true; link: ResetLinkToken } | { ok: false; errors: FieldErrors };
+
+export type AuthentikRecoveryAction = 'start' | 'cancel' | 'revoke';
+
+export interface AuthentikRecoveryStatus {
+  linked: boolean;
+  hasHistory: boolean;
+  canRecover: boolean;
+  recoveryExpiresAt: string | null;
+  requestToken: string;
+}
