@@ -19,6 +19,7 @@ using Nala.Api.Members;
 using Nala.Api.Sections;
 using Nala.Api.Trends;
 using Nala.Sql;
+using Nala.Sql.Auth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,6 +47,14 @@ builder.Services.AddNalaSectionPreferences();
 builder.Services.AddNalaTrends();
 builder.Services.AddSingleton(TimeProvider.System);
 
+var authentik = AuthentikOptions.Load(builder.Configuration);
+builder.Services.AddAuthentik(authentik);
+if (authentik.Enabled)
+{
+    builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+    builder.Logging.AddFilter("Microsoft.AspNetCore.Authentication.OpenIdConnect", LogLevel.None);
+}
+
 var mcp = McpOptions.Load(builder.Configuration);
 builder.Services.AddSingleton(mcp);
 if (mcp.Enabled)
@@ -61,7 +70,12 @@ var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
 {
-    scope.ServiceProvider.GetRequiredService<NalaDbContext>().Database.Migrate();
+    var database = scope.ServiceProvider.GetRequiredService<NalaDbContext>();
+    database.Database.Migrate();
+    if (!authentik.Enabled)
+    {
+        database.Set<AuthentikLinkIntent>().ExecuteDelete();
+    }
 }
 
 if (mcp.Enabled)
@@ -69,11 +83,16 @@ if (mcp.Enabled)
     app.UseMcpTransport(mcp);
 }
 
+app.UseAuthentik(authentik);
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapNalaHealth();
 app.MapNalaAuth();
+if (authentik.Enabled)
+{
+    app.MapAuthentikLink();
+}
 app.MapNalaAccount();
 app.MapNalaAdmin();
 app.MapNalaFamilies();

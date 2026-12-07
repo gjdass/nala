@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Nala.Core.Auth;
 using Nala.Core.Users;
 using Nala.Sql;
+using Nala.Sql.Account;
 using Nala.Sql.Auth;
 using Nala.Tests.Support;
 
@@ -62,6 +63,45 @@ public class AuthentikLinkRepositoryTests
         await db.Set<Session>().Where(s => s.Id == session.Id).ExecuteDeleteAsync();
         Assert.That(await repository.ConfirmAsync(id, user.Id, session.Id, now, default), Is.False);
         Assert.That(await db.Set<AuthentikIdentityLink>().AnyAsync(), Is.False);
+    }
+
+    [Test]
+    public async Task A_different_subject_cannot_replace_an_active_link_and_the_original_pair_is_idempotent()
+    {
+        var open = await TestDatabase.CreateAsync();
+        await using var db = open();
+        var (user, session) = await SeedAsync(db, "caregiver");
+        var repository = new AuthentikLinkRepository(db);
+        var original = await ProveAsync(repository, user, session, "original");
+        var conflict = await ProveAsync(repository, user, session, "replacement");
+        var duplicate = await ProveAsync(repository, user, session, "original");
+
+        Assert.That(await repository.ConfirmAsync(original, user.Id, session.Id, now, default), Is.True);
+        Assert.That(await repository.ConfirmAsync(conflict, user.Id, session.Id, now, default), Is.False);
+        Assert.That(await repository.ConfirmAsync(duplicate, user.Id, session.Id, now, default), Is.True);
+        Assert.That((await db.Set<AuthentikIdentityLink>().SingleAsync()).Subject, Is.EqualTo("original"));
+    }
+
+    [Test]
+    public async Task Concurrent_account_deletion_cannot_leave_an_active_link()
+    {
+        var open = await TestDatabase.CreateAsync();
+        await using var firstDb = open();
+        await using var secondDb = open();
+        var (user, session) = await SeedAsync(firstDb, "caregiver");
+        var repository = new AuthentikLinkRepository(firstDb);
+        var id = await ProveAsync(repository, user, session, "subject");
+
+        var deleting = await secondDb.Set<User>().SingleAsync();
+        deleting.DeletedAt = now;
+        deleting.PasswordHash = null;
+        deleting.Email = null;
+        await Task.WhenAll(
+            repository.ConfirmAsync(id, user.Id, session.Id, now, default),
+            new AccountRepository(secondDb).DeleteAsync(deleting, now));
+
+        Assert.That(await firstDb.Set<AuthentikIdentityLink>().AnyAsync(link => link.RetiredAt == null), Is.False);
+        Assert.That(await firstDb.Set<AuthentikLinkIntent>().AnyAsync(), Is.False);
     }
 
     private async Task<Guid> ProveAsync(AuthentikLinkRepository repository, User user, Session session, string subject)

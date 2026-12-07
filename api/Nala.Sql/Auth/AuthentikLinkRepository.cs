@@ -32,10 +32,17 @@ public sealed class AuthentikLinkRepository(NalaDbContext db)
             .ExecuteUpdateAsync(update => update.SetProperty(intent => intent.Issuer, issuer)
                 .SetProperty(intent => intent.Subject, subject).SetProperty(intent => intent.Label, label), cancellationToken) == 1;
 
+    public Task<bool> HasActiveLinkAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.Set<AuthentikIdentityLink>().AnyAsync(link => link.UserId == userId && link.RetiredAt == null, cancellationToken);
+
     public Task<AuthentikLinkIntent?> ReviewAsync(Guid id, Guid userId, Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken) =>
         db.Set<AuthentikLinkIntent>().AsNoTracking().SingleOrDefaultAsync(
             intent => intent.Id == id && intent.UserId == userId && intent.SessionId == sessionId &&
                 intent.ExpiresAt > now && intent.Subject != null, cancellationToken);
+
+    public Task DiscardUnprovedAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Set<AuthentikLinkIntent>().Where(intent => intent.Id == id && intent.Subject == null)
+            .ExecuteDeleteAsync(cancellationToken);
 
     public Task DiscardAsync(Guid id, CancellationToken cancellationToken) =>
         db.Set<AuthentikLinkIntent>().Where(intent => intent.Id == id).ExecuteDeleteAsync(cancellationToken);

@@ -45,7 +45,8 @@ public sealed record AuthStateResponse(
     bool SetupRequired,
     CurrentUserResponse? User,
     bool SmtpEnabled,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IntegrationsEnabled = false);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool IntegrationsEnabled = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool AuthentikEnabled = false);
 
 public static class AuthEndpoints
 {
@@ -114,16 +115,19 @@ public static class AuthEndpoints
     private static async Task<AuthStateResponse> GetState(
         HttpContext context, IUserRepository users, EmailOptions email, McpOptions mcp, CancellationToken cancellationToken)
     {
+        context.Response.Headers.CacheControl = "no-store";
         var user = CurrentUser(context);
         var setupRequired = user is null && !await users.AnyAsync(cancellationToken);
-        return new AuthStateResponse(setupRequired, user is null ? null : ToResponse(user), email.Enabled, mcp.Enabled);
+        return new AuthStateResponse(setupRequired, user is null ? null : ToResponse(user), email.Enabled, mcp.Enabled,
+            context.RequestServices.GetRequiredService<AuthentikOptions>().Enabled);
     }
 
     /// <summary>The state after signing <paramref name="user"/> in.</summary>
     private static IResult SignedIn(HttpContext context, User user) =>
         Results.Ok(new AuthStateResponse(
             false, ToResponse(user), context.RequestServices.GetRequiredService<EmailOptions>().Enabled,
-            context.RequestServices.GetRequiredService<McpOptions>().Enabled));
+            context.RequestServices.GetRequiredService<McpOptions>().Enabled,
+            context.RequestServices.GetRequiredService<AuthentikOptions>().Enabled));
 
     private static async Task<IResult> SetupAsync(
         SetupRequest request, SetupService setup, SessionService sessions, HttpContext context, CancellationToken cancellationToken)

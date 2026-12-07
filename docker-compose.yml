@@ -22,6 +22,11 @@ services:
       Mcp__Enabled: ${NALA_MCP_ENABLED:-true}
       Mcp__BehindTlsProxy: "true"
       Mcp__KeyDirectory: /home/app/.aspnet/nala-oauth
+      Authentik__Enabled: ${NALA_AUTHENTIK_ENABLED:-false}
+      Authentik__Issuer: ${NALA_AUTHENTIK_ISSUER:-}
+      Authentik__ClientId: ${NALA_AUTHENTIK_CLIENT_ID:-}
+      Authentik__ClientSecret: ${NALA_AUTHENTIK_CLIENT_SECRET:-}
+      Authentik__BehindTlsProxy: "true"
       Nala__PublicUrl: ${NALA_PUBLIC_URL:-}
       Smtp__Host: ${SMTP_HOST:-}
       Smtp__Port: ${SMTP_PORT:-587}
