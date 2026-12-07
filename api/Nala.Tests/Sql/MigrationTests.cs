@@ -151,7 +151,8 @@ public class MigrationTests
 
         var before = await SnapshotAsync();
         await db.Database.MigrateAsync();
-        Assert.That((await db.Database.GetAppliedMigrationsAsync()).Last(), Does.EndWith("_AddIntegrationGrants"));
+        Assert.That(await db.Database.GetAppliedMigrationsAsync(), Has.Some.EndsWith("_AddIntegrationGrants"));
+        Assert.That(await db.Database.GetPendingMigrationsAsync(), Is.Empty);
         Assert.That(await SnapshotAsync(), Is.EqualTo(before));
     }
 
