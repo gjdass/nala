@@ -43,8 +43,11 @@ public sealed class AuthentikEndpointTests
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         using var setup = await client.PostAsJsonAsync("/api/auth/setup", new
         {
-            email = "caregiver@example.com", displayName = "Caregiver", password = Password,
-            language = "en", familyName = "Family",
+            email = "caregiver@example.com",
+            displayName = "Caregiver",
+            password = Password,
+            language = "en",
+            familyName = "Family",
         });
         Assert.That(setup.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 

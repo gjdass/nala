@@ -38,9 +38,12 @@ public sealed class AuthentikOidcTests
         {
             Settings = new Dictionary<string, string?>
             {
-                ["Authentik:Enabled"] = "true", ["Authentik:Issuer"] = Issuer,
-                ["Authentik:ClientId"] = "nala", ["Authentik:ClientSecret"] = "test-secret",
-                ["Nala:PublicUrl"] = "https://localhost", ["Mcp:Enabled"] = "false",
+                ["Authentik:Enabled"] = "true",
+                ["Authentik:Issuer"] = Issuer,
+                ["Authentik:ClientId"] = "nala",
+                ["Authentik:ClientSecret"] = "test-secret",
+                ["Nala:PublicUrl"] = "https://localhost",
+                ["Mcp:Enabled"] = "false",
             },
             ServiceOverrides = services => services.Configure<OpenIdConnectOptions>("Authentik", options =>
             {
@@ -57,13 +60,18 @@ public sealed class AuthentikOidcTests
         using var bootstrap = factory.Start();
         using var client = factory.CreateClient(new()
         {
-            BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false, HandleCookies = false,
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false,
+            HandleCookies = false,
         });
 
         using var setup = await client.PostAsJsonAsync("/api/auth/setup", new
         {
-            email = "caregiver@example.com", displayName = "Caregiver", password = Password,
-            language = "en", familyName = "Family",
+            email = "caregiver@example.com",
+            displayName = "Caregiver",
+            password = Password,
+            language = "en",
+            familyName = "Family",
         });
         Assert.That(setup.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         var state = await setup.Content.ReadFromJsonAsync<JsonElement>();

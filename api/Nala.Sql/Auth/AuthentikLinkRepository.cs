@@ -12,7 +12,11 @@ public sealed class AuthentikLinkRepository(NalaDbContext db)
         await db.Set<AuthentikLinkIntent>().Where(intent => intent.ExpiresAt <= now).ExecuteDeleteAsync(cancellationToken);
         db.Add(new AuthentikLinkIntent
         {
-            Id = id, UserId = userId, SessionId = sessionId, CreatedAt = now, ExpiresAt = expiresAt,
+            Id = id,
+            UserId = userId,
+            SessionId = sessionId,
+            CreatedAt = now,
+            ExpiresAt = expiresAt,
         });
         try
         {

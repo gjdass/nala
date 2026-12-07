@@ -12,7 +12,10 @@ internal static class AuthentikLinkEndpoints
     private const string ReviewCookie = "__Host-nala.authentik-review";
     private static CookieOptions ReviewCookieOptions => new()
     {
-        Path = "/", HttpOnly = true, Secure = true, SameSite = SameSiteMode.Strict,
+        Path = "/",
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.Strict,
         MaxAge = AuthentikOptions.LinkLifetime,
     };
 

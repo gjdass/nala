@@ -116,8 +116,12 @@ public class AuthentikLinkRepositoryTests
     {
         var user = new User
         {
-            Id = Guid.NewGuid(), DisplayName = name, PreferredLanguage = "en",
-            Email = $"{name}@example.com", PasswordHash = "local-password-hash", CreatedAt = now,
+            Id = Guid.NewGuid(),
+            DisplayName = name,
+            PreferredLanguage = "en",
+            Email = $"{name}@example.com",
+            PasswordHash = "local-password-hash",
+            CreatedAt = now,
         };
         var session = new Session { Id = Guid.NewGuid(), UserId = user.Id, CreatedAt = now, LastSeenAt = now };
         db.AddRange(user, session);
