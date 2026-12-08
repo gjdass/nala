@@ -26,6 +26,8 @@ echo "Copying a clean tree to $work"
 commit="$(git -C "$repo" rev-parse --short HEAD)"
 
 cd "$work"
+# A restrictive checkout must still produce images readable by their non-root runtime users.
+chmod 600 api/Nala.Api/appsettings.json web/nginx.conf
 cp .env.example .env
 sed -i.bak "s/^NALA_HTTP_PORT=.*/NALA_HTTP_PORT=$port/" .env && rm .env.bak
 
