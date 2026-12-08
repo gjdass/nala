@@ -2,7 +2,7 @@
 
 ## Commands
 
-Run from `api/`. Tests need Docker running (Testcontainers starts PostgreSQL).
+Run from `api/`. Database integration tests use Docker through the existing PostgreSQL Testcontainers fixture.
 
 | What | Command |
 |---|---|
@@ -26,7 +26,7 @@ Run from `api/`. Tests need Docker running (Testcontainers starts PostgreSQL).
 | `Nala.Api`   | ASP.NET Core host: controllers/endpoints, DTOs, DI wiring, auth, startup    | `Nala.Core`, `Nala.Sql` |
 | `Nala.Core`  | Domain entities, business logic/services, repository interfaces             | nothing             |
 | `Nala.Sql`   | EF Core `DbContext`, entity configurations, migrations, repository implementations (Npgsql) | `Nala.Core` |
-| `Nala.Tests` | Unit tests for all of the above (NUnit)                                     | all                 |
+| `Nala.Tests` | Unit and integration tests (NUnit)                                          | all                 |
 
 Dependency rule: `Nala.Core` has no dependency on EF Core, ASP.NET or any infrastructure. Business rules go in Core, not in controllers or the DbContext.
 
@@ -42,6 +42,6 @@ Dependency rule: `Nala.Core` has no dependency on EF Core, ASP.NET or any infras
 
 ## Tests
 
-- Test first (see root `CLAUDE.md`): write the failing test in `Nala.Tests`, run it and see it fail, then implement.
+- Follow the [shared development workflow](../CLAUDE.md#development-workflow). For targeted NUnit runs, use `dotnet test --filter "FullyQualifiedName~<Class>"`.
 - Core services are unit-tested with fake/mocked repositories.
-- Data-access tests run against a real PostgreSQL (e.g. Testcontainers), not the EF in-memory provider.
+- For data-access tests, reuse the existing PostgreSQL Testcontainers fixture. Use the real database for query, constraint and migration behavior.

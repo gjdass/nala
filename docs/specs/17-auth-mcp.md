@@ -43,14 +43,13 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 - As a caregiver, I can ask an assistant about recorded activity and understand the time range and units behind the answer.
 - As a caregiver using the installed app, I can continue to log and replay offline entries with my existing account.
 
-## Acceptance criteria
+## Functional acceptance criteria
 
-### Browser and production compatibility
+### Browser and data compatibility
 
 - [x] A populated database upgrades with account IDs, password hashes, families, memberships, roles, babies, entries and pending invitations and reset links preserved.
-- [x] Existing browser sessions are usable across rollout when their ASP.NET Data Protection keys are available. Verify restart and container replacement with the configured key persistence.
+- [x] Existing browser sessions remain usable when their ASP.NET Data Protection keys are available.
 - [x] Existing setup, login, logout, registration, password reset, invitations, family management and instance administration satisfy specs 02 and 03.
-- [ ] Installed PWA startup, offline replay under the original user, and `/api/live` polling satisfy spec 04 across the upgrade.
 
 ### OAuth and MCP
 
@@ -59,16 +58,15 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 - [x] An authorized connection can retrieve all five trend categories for a range of up to 366 days, subject to the source-record and response limits. Timed trends follow local-day boundaries in the requested IANA time zone, including on clock changes. Growth returns dated measurements and milestones.
 - [x] An active family grant reaches existing babies and babies added after consent. Joining another family gives the connection access to that family's babies only after explicit consent for that family.
 - [x] Lists and direct lookups both prevent cross-family and out-of-grant access, including attempts by instance admins. Membership removal and account deletion prevent subsequent access, including through an already-issued token.
-- [ ] ChatGPT and Claude can each discover the resource, sign in, consent, make a read call, refresh where configured, and observe a revocation. Exercise these flows against synthetic data on the intended user surfaces.
 - [x] Applying the agreed password-change, password-reset and revocation rules blocks subsequent use of affected grants and refresh tokens within the documented time window.
 - [x] Tools enforce query, response, rate and concurrency limits and distinguish absent, ongoing and zero-valued observations as described in the contract. Audit events omit credentials and sensitive tool payloads.
-- [x] The rollout rehearsal verifies rollback on the upgraded schema and backup and restore at the same migration version. Disabling MCP suspends delegated access while the browser service continues. Re-enabling resumes access only for grants that are still valid.
+- [x] Disabling MCP suspends delegated access while the browser service continues. Re-enabling resumes access only for grants that are still valid.
 
 ## Build slices
 
-- [x] **1. Prove client compatibility with synthetic data.** Verify discovery, sign-in, consent, one read call, refresh and revocation with ChatGPT and Claude. Record setup separately from read availability on web, desktop and mobile. Start by evaluating the providers' published OAuth client identities and exact approved redirect URIs. Confirm the issuer library and HTTPS routing. The intended public API base is `https://nala.gjdass.fr/api/`, with MCP proposed at `https://nala.gjdass.fr/api/mcp`. Use an isolated test instance for the synthetic trial if that host holds production data. Covers the client compatibility criterion for the trial, with a repeat against Nala consent and records in slice 3.
+- [x] **1. Prove client compatibility with synthetic data.** Completed separately as a [compatibility trial](17-compatibility-results.md). The live checks against the Nala connector are tracked under [release qualification](#release-qualification).
 - [x] **2. Add Nala family consent, integration settings and baby discovery.** Connect delegated authorization to existing Nala sign-in and exercise it through an authenticated baby-discovery tool. Cover the cookie and token boundaries, family grant coverage for existing and future babies, separate consent for other families, and access revocation after membership and account changes. Cover the agreed password and grant lifecycle rules and verify browser login, offline replay and live polling.
-- [ ] **3. Add bounded record reads and trends, then verify rollout.** Cover all six history categories, all five trend categories, direct lookup isolation, limits, absent and ongoing values, true zeroes, and audit privacy. Repeat the supported connector flows with seeded Nala records. Verify the populated database upgrade, browser sessions across container replacement, installed PWA behavior, rollback, grant suspension and resumption, and backup and restore.
+- [ ] **3. Close implementation of bounded record reads and trends.** Verify the six history categories, five trend categories, direct lookup isolation, limits, absent and ongoing values, true zeroes, and audit privacy using the implementation checks below.
 
 ## Data
 
@@ -119,14 +117,22 @@ The first-party consent and integration settings are available in English and Fr
 - Tool audit events record timestamp, tool name, outcome and duration. Omit credentials, raw arguments and child data. Operators retain these application logs for 30 days.
 - Cover grant cleanup and enforcement for account deletion, password changes and resets, family and baby deletion, membership loss, and any authorization racing with those changes.
 
-## Migration, rollback and testing
+## Implementation verification
 
-- Rehearse the existing additive integration-grants migration on an isolated local stack seeded with synthetic data under the pre-slice-2 release. Upgrade the stack and verify rollback to that release against the upgraded schema. Rehearse backup and restore at the same migration version.
+Follow the [shared implementation checks](../../CLAUDE.md#implementation-verification). Use NUnit API coverage for history fields, profile and history isolation, revocation of issued access, absent and ongoing values, true zeroes, all five trends, invalid ranges and cursors, response size, throttling and audit privacy. Exercise range filtering before paging in the six PostgreSQL repositories, including entries that share a timestamp. Cover the populated database migration with the existing PostgreSQL fixtures and follow the required backup compatibility checks when migrations change. Reuse the existing Angular offline queue, live sync and PWA tests. Slice 3 adds no dependencies or Angular components.
+
+## Deployment contract
+
 - Delegated access is enabled by default on instances configured with a canonical HTTPS origin. `NALA_MCP_ENABLED=false` suspends delegated access while the browser service continues. Re-enabling MCP resumes access only for grants that are still valid.
 - Compose persists browser cookie keys and OAuth signing and encryption keys in `nala-keys`. nginx forwards OAuth discovery and the MCP endpoint. The trusted HTTPS terminator preserves the public Host and sets the forwarded scheme. The deployment smoke test verifies discovery and the bearer challenge through nginx, and browser auth with delegated access disabled.
-- Use a temporary HTTPS tunnel to the isolated stack for the live ChatGPT and Claude checks. Repeat discovery, sign-in, consent, seeded reads, refresh and revocation. Include a signed-out browser and one already signed in to a different Nala account. Record setup and read availability on the intended surfaces in the compatibility results.
-- Add NUnit API coverage for history fields, profile and history isolation, revocation of issued access, missing and ongoing values, true zeroes, all five trends, invalid ranges and cursors, response size, throttling and audit privacy. Exercise range filtering before paging in the six PostgreSQL repositories, including entries that share a timestamp. Test migration of a populated database and use a Compose rehearsal to check cookie survival across restart and container replacement.
-- Reuse the existing Angular offline queue, live sync and PWA tests. During the upgrade rehearsal verify installed startup, replay under the original account, and `/api/live` polling. Run the full API and web suites, tooling tests, lint, builds and deployment checks before marking the slice complete. Slice 3 adds no dependencies or Angular components.
+
+## Release qualification
+
+These gates apply before production rollout of the MCP changes. Use [the shared authorization rules](../../CLAUDE.md#release-qualification) and record evidence in the [compatibility results](17-compatibility-results.md).
+
+- [x] On isolated Compose with synthetic data, upgrade from the pre-slice-2 release, verify browser sessions across restart and container replacement with persistent keys, roll back the binary on the upgraded schema, and rehearse same-version backup and restore. Verify MCP suspension and resumption for still-valid grants only.
+- [ ] Verify installed PWA startup, offline replay under the original user and `/api/live` polling across the upgrade against [spec 04](04-app-layout.md).
+- [ ] Run the live ChatGPT and Claude connector flows against seeded Nala records on an isolated HTTPS instance. Verify discovery, sign-in, consent, reads, refresh where configured and revocation. Include a signed-out browser and a browser signed in to a different Nala account. Record setup and read availability separately on the intended web, desktop and mobile surfaces.
 
 ## Out of scope
 

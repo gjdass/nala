@@ -22,7 +22,7 @@ This extends [02 — Authentication](02-auth.md) and relies on [03 — Family & 
 
 - Use an ASP.NET Core OIDC handler with a dedicated confidential Authentik client and Authorization Code with S256 PKCE. The app uses top-level navigation to a same-origin Nala start endpoint. The API handles the callback and code exchange. Validate signature via trusted discovery and signing keys, exact issuer, audience and authorized party where applicable, token lifetime, state, correlation and nonce. Use HTTPS and explicitly registered callback URLs. Keep the app’s default authentication and challenge behavior for REST, including 401 for a missing session.
 - After resolving an active local user via the external identity link, issue a fresh ordinary Nala session through the existing sign-in path. Keep upstream tokens out of the session cookie, Angular, browser storage and service-worker cache. Request `openid` and add profile scopes only if needed. Initial rollout needs no upstream refresh token. Authentik access tokens confer no Nala REST or MCP access.
-- Use Authentik’s per-provider issuer and a subject mode based on a stable internal identifier. Verify the exact discovered `iss` and consistent `sub` across repeat sign-ins and an Authentik test restore. Treat the hostname, application slug, issuer mode and subject configuration as identity infrastructure. A change requires a planned, verified relink. Preserve the literal validated pair, including issuer path and trailing slash.
+- Use Authentik’s per-provider issuer and a subject mode based on a stable internal identifier. Treat the hostname, application slug, issuer mode and subject configuration as identity infrastructure. A change requires a planned, verified relink. Preserve the literal validated pair, including issuer path and trailing slash. Verify provider stability as part of [app release qualification](#app-sign-in-activation).
 - Authentik policy may restrict who can start SSO. Nala decides current instance role, family role, membership, active family, baby access and entry ownership. Authentik groups, email or profile changes never update those fields. [Authentik OAuth/OIDC provider](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/)
 
 ### Required linking for existing users
@@ -39,7 +39,7 @@ This extends [02 — Authentication](02-auth.md) and relies on [03 — Family & 
 - Serve start, callback, review data, and logout exchanges from the network. Exclude relevant top-level routes from the Angular shell navigation fallback and cache only the intended public shell and assets. Send `Cache-Control: no-store` on auth responses, and ensure reverse-proxy routing and logs cover these new paths.
 - Local **Sign out** uses an antiforgery-protected POST, revokes the current Nala server session, clears its cookie and removes family data from the active UI. Never report server logout as complete if offline. Lock the local UI pending retry and require a resolved account state before resuming queued work. Revalidate after foregrounding or another tab’s logout. Keep unsent mutations bound to the original Nala ID and existing queue policy, and block cross-account replay. Present a signed-out screen without automatically starting Authentik again. A surviving Authentik SSO session can sign the same user back in after an explicit click.
 - Pilot with local logout as default. Document a separate Authentik/global sign-out choice only after verifying the installed version and provider invalidation flow, its effect on other apps and its callback behavior. If adopted, end the local session first, use discovered end-session support and an exact post-logout redirect, and keep any required logout hint in short-lived server-side storage. Provide Nala-side incident revocation. Upstream logout or deactivation does not automatically end an issued Nala session in this pilot. If immediate upstream deprovisioning is required, gate wider rollout on verified back-channel logout with signed-token validation, replay protection and server-side session revocation, or agree to an explicit bounded session policy.
-- Verify on actual iPhone hardware in Safari and installed Home Screen mode. Test whether Authentik navigation leaves the standalone app, whether the callback completes in the initiating context, and whether relaunch receives the new session. If it lands in a different browser context, show a recoverable path with an explicit retry from the installed app or a clearly labelled Safari fallback. Never transfer tokens or session cookies between contexts via URLs. Resolve the installed-app journey before making Authentik the default.
+- If Authentik navigation returns in a different browser context, show a recoverable path with an explicit retry from the installed app or a clearly labelled Safari fallback. Never transfer tokens or session cookies between contexts via URLs. Resolve the installed-app journey in [app release qualification](#app-sign-in-activation) before making Authentik the default.
 
 ### MCP migration after app sign-in
 
@@ -71,24 +71,24 @@ ChatGPT and Claude document predefined OAuth clients, CIMD and dynamic registrat
 - As a caregiver on an iPhone, I can reopen the installed app after sign-in, recover after a failed redirect, and keep queued edits attached to my account.
 - As instance admin, I can recover a caregiver’s mistaken or lost link without granting family access or changing account ownership.
 
-## Acceptance criteria
+## Functional acceptance criteria
 
-- [ ] API and PostgreSQL tests cover successful linking, invalid or expired OIDC state and nonce, issuer, audience and signature rejection, stale local session, CSRF, replay and concurrent linking or deletion. Matching or changed email cannot create or retarget a link. Duplicate and unmatched identities issue no new session.
-- [ ] Seed accounts with multiple families, both family roles, an instance admin outside a family, entries, pending invitations and existing sessions. Check IDs, memberships, roles, ownership, language and 404 isolation before and after linking, relinking and rollback.
-- [ ] Angular and browser tests cover auth state and 401 handling, explicit sign-in and logout, recovery and account switch, EN/FR copy, safe destinations, and offline queue replay under the same ID only. Run the production PWA build and verify network-only auth navigation, iPhone standalone and Safari, foreground resume, expiry, logout, offline logout and a failed or cancelled callback.
-- [ ] Verify Nala REST rejects upstream and MCP tokens. Verify MCP rejects app cookies and upstream tokens as MCP bearer credentials. Run existing MCP consent, grants and revocation tests and rehearse approved client flows against synthetic data.
-- [ ] Run API NUnit/Testcontainers, Angular tests, tooling, lint and build, then Compose smoke and backup/restore for touched behavior. In an isolated rehearsal verify DB migration, app restart with persistent keys, disabling Authentik, binary rollback on upgraded schema, and recovery with the issuer unavailable.
+- [ ] Linking succeeds with both account proofs. Invalid or expired OIDC state and nonce, issuer, audience or signature mismatch, stale local sessions, CSRF and replay are rejected. Linking is race-safe with concurrent linking or deletion. Matching or changed email cannot create or retarget a link. Duplicate and unmatched identities issue no new session.
+- [ ] Linking and relinking preserve account IDs, memberships, family roles, entry ownership, language, pending invitations and 404 isolation, including for an instance admin outside a family. Existing sessions follow the linking and recovery policies.
+- [ ] Auth state and 401 handling, explicit sign-in and logout, recovery, account switch, EN/FR copy and safe destinations follow the app contract. Auth navigation is network-only. Offline queue replay requires the original account ID.
+- [ ] Nala REST rejects upstream and MCP tokens. MCP rejects app cookies and upstream tokens as MCP bearer credentials. Existing MCP consent, grants and revocation rules still apply.
 
-- [ ] The MCP pilot records a pass or blocker for resource binding, client registration and both real connector surfaces, grant-aware revocation and reconnect. The cutover and rollback rehearsal proves that a revoked grant stays revoked in both modes, and that an authorized caregiver can reconnect without changing the Nala account or family roles.
-- [ ] The final documentation pass verifies every authentication reference against the shipped behavior and updates acceptance criteria, endpoint lists and operator instructions. Any retained fallback is described with its activation conditions.
+## Implementation verification
 
-## Build slices for approval
+Follow the [shared implementation checks](../../CLAUDE.md#implementation-verification). Use synthetic OIDC fixtures for protocol and callback cases, the existing PostgreSQL fixtures for identity uniqueness, concurrency and additive migration compatibility, and Angular and PWA tooling tests for auth state, service worker exclusions and offline behavior. Reuse the MCP consent, grant and revocation coverage. Review authentication references, acceptance criteria, endpoint lists, operator instructions and fallback activation conditions against the behavior the slice ships.
+
+## Build slices
 
 1. Add opt-in provider configuration, identity-link migration and confirmed two-account linking.
-2. Add Authentik app sign-in with the existing Nala session and complete browser and installed-PWA verification.
-3. Complete recovery and revocation workflows and rehearse app rollout and rollback before making Authentik the default app sign-in.
-4. Qualify Authentik as the MCP issuer in the synthetic pilot. If it passes the compatibility and revocation gates, migrate connectors, rehearse rollback and retire legacy issuance after the rollback window. Record the blocker and retain the Nala issuer if a gate fails.
-5. Reconcile the specs after rollout. Update [02](02-auth.md) as the source of truth for sign-in, the Nala cookie, password fallback and recovery. Update [04](04-app-layout.md) for callback routing, offline replay and logout without duplicating session policy. Revise [17](17-auth-mcp.md) in place to reflect the actual issuer, discovery, token validation, consent and revocation in the shipped configuration. Search the overview and remaining specs for cookie, bearer, token, password, and legacy OAuth endpoint references, then remove superseded decisions and acceptance criteria, preserve accurate rules, and use links to the owning spec. Label compatibility results as historical and keep deployment guidance in the README aligned with the verified rollout.
+2. Add Authentik app sign-in with the existing Nala session and cover callback, auth state and offline behavior with the existing fixtures.
+3. Complete recovery and revocation workflows.
+
+App activation and any later MCP issuer migration are tracked under [release qualification](#release-qualification).
 
 ## Slice 2 implementation
 
@@ -109,11 +109,25 @@ The password-only deployment retains its existing offline logout behavior. When 
 - Confirm the canonical issuer and intended immutable subject configuration in a test provider, plus the supported iOS versions and callback behavior.
 - Confirm the desired admin recovery procedure, local password availability after rollout, and acceptable upstream deprovisioning delay. Decide separately whether to offer global logout.
 
-## Verification boundary
+## Release qualification
 
-Review used public repository source and public Authentik documentation. Authentik’s deployed version, provider settings, iPhone behavior, current live connectors and migration outcomes for this proposal require synthetic staging verification.
+Follow the [shared authorization rules](../../CLAUDE.md#release-qualification). Record evidence for the target deployment and keep unresolved checks open.
 
-## Rollout evidence and open gates
+### App sign-in activation
+
+- On synthetic HTTPS staging, follow the [rollout checklist](18-authentik-rollout.md). Verify the configured provider version, exact discovered issuer, stable subject across repeat sign-ins and provider restore, fresh authentication, trusted proxy behavior, secret and signing-key rotation, local recovery and password fallback, and existing MCP connector flows with synthetic data.
+- Run the Compose smoke check and rehearse the populated upgrade, database and key backup/restore, app restart with persistent keys, Authentik flag rollback, prior binary on the upgraded schema, and recovery when the issuer is unavailable. Verify account IDs, memberships, roles, ownership, language, 404 isolation, invitations and existing sessions across linking, relinking and rollback.
+- Verify the production PWA on actual iPhone hardware in Safari and installed Home Screen mode. Check whether the callback returns to the initiating context and relaunch restores the session. Cover network-only auth navigation, foreground resume, expiry, logout, offline logout and failed or cancelled callbacks. Resolve the installed-app journey before making Authentik the default.
+
+### MCP issuer cutover
+
+Follow the [MCP pilot and cutover sequence](#mcp-migration-after-app-sign-in). Record a pass or blocker for RFC 8707 resource binding, client registration, both real connector surfaces, grant-aware revocation and reconnect. Rehearse cutover and rollback to prove a revoked grant stays revoked in both modes and authorized caregivers can reconnect with the same account and family roles. Keep the Nala issuer if a gate fails. Retire legacy issuance only after the rollback window and the required populated backup/restore rehearsal.
+
+### Documentation after rollout
+
+Reconcile [02](02-auth.md) with the shipped sign-in, Nala cookie, password fallback and recovery. Update [04](04-app-layout.md) for callback routing, offline replay and logout. Update [17](17-auth-mcp.md) if the actual issuer, discovery, validation, consent or revocation changes. Update superseded authentication references, endpoint lists and operator instructions, documenting any retained fallback and its activation conditions. Label historical compatibility results and align the README with the verified rollout.
+
+### Rollout evidence and open gates
 
 The draft implements optional app sign-in and recovery. Isolated HTTPS staging used release 2026.11.0 of Authentik and synthetic accounts. Chromium exercised denial of an unlinked identity, linking with fresh Authentik credentials despite an existing provider session, repeated sign-in to the same Nala account and family, and local logout and password fallback. A browser sign-in against a restored Authentik database still resolved the same link. Replacement, incident revocation and offline queue handling were exercised with a separate synthetic OIDC provider.
 
