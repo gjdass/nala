@@ -2,7 +2,9 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import { toFieldErrors } from '../http/field-errors';
-import { AdminUser, AdminUsersResult, ResetLinkResult, ResetLinkToken } from './admin.models';
+import {
+  AdminUser, AdminUsersResult, AuthentikRecoveryAction, AuthentikRecoveryStatus, ResetLinkResult, ResetLinkToken,
+} from './admin.models';
 
 /** The admin's management of the instance's users; the API refuses anyone else. */
 @Injectable({ providedIn: 'root' })
@@ -28,4 +30,18 @@ export class AdminService {
       ),
     );
   }
+  authentikRecovery(id: string): Observable<AuthentikRecoveryStatus> {
+    return this.http.get<AuthentikRecoveryStatus>(`/api/auth/authentik/admin/${id}`);
+  }
+
+  manageAuthentikRecovery(
+    id: string, action: AuthentikRecoveryAction, requestToken: string, password: string, verified: boolean,
+  ): Observable<void> {
+    const form = new FormData();
+    form.set('__RequestVerificationToken', requestToken);
+    form.set('password', password);
+    form.set('verified', String(verified));
+    return this.http.post<void>(`/api/auth/authentik/admin/${id}/${action}`, form);
+  }
+
 }

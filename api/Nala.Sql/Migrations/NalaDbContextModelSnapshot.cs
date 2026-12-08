@@ -918,6 +918,21 @@ namespace Nala.Sql.Migrations
                     b.ToTable("authentik_link_intents", (string)null);
                 });
 
+            modelBuilder.Entity("Nala.Sql.Auth.AuthentikRecovery", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("authentik_recoveries", (string)null);
+                });
+
             modelBuilder.Entity("Nala.Sql.Auth.LoginFailure", b =>
                 {
                     b.Property<long>("Id")
@@ -1396,6 +1411,15 @@ namespace Nala.Sql.Migrations
                     b.HasOne("Nala.Core.Auth.Session", null)
                         .WithMany()
                         .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Nala.Sql.Auth.AuthentikRecovery", b =>
+                {
+                    b.HasOne("Nala.Core.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

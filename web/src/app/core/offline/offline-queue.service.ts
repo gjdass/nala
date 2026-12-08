@@ -95,18 +95,26 @@ export class OfflineQueueService {
     body: unknown,
     options: SendOptions = {},
   ): Observable<SendOutcome<T>> {
+    const userId = this.userId();
     const keep = () => this.enqueue(method, url, options.queuedBody ?? body, options.quiet);
     if (this.pending() > 0) {
       return of(keep());
     }
-    return this.http.request<T>(method, url, { body }).pipe(
-      map((sent): SendOutcome<T> => ({ sent })),
-      catchError((error: HttpErrorResponse) =>
-        of<SendOutcome<T>>(
-          UNREACHABLE.includes(error.status) && this.userId() ? keep() : { error },
+    return this.http
+      .request<T>(method, url, {
+        body,
+        headers: userId ? { 'X-Nala-Account': userId } : undefined,
+      })
+      .pipe(
+        map((sent): SendOutcome<T> => ({ sent })),
+        catchError((error: HttpErrorResponse) =>
+          of<SendOutcome<T>>(
+            UNREACHABLE.includes(error.status) && userId && this.userId() === userId
+              ? keep()
+              : { error },
+          ),
         ),
-      ),
-    );
+      );
   }
 
   /** Sends the signed-in user's waiting requests, unless they are being sent already. */
@@ -136,26 +144,31 @@ export class OfflineQueueService {
       done();
       return;
     }
-    this.http.request(next.method, next.url, { body: next.body }).subscribe({
-      next: () => {
-        this.drop(next.id);
-        this.sendNext(true, done);
-      },
-      error: (error: HttpErrorResponse) => {
-        const keep = error.status === 0 || error.status === 401 || error.status >= 500;
-        if (keep) {
-          this.finish(anySent);
-          done();
-          return;
-        }
-        this.drop(next.id);
-        const alreadyGone = next.method === 'DELETE' && error.status === 404;
-        if (!alreadyGone) {
-          this.notify('offline.refused');
-        }
-        this.sendNext(true, done);
-      },
-    });
+    this.http
+      .request(next.method, next.url, {
+        body: next.body,
+        headers: { 'X-Nala-Account': next.userId },
+      })
+      .subscribe({
+        next: () => {
+          this.drop(next.id);
+          this.sendNext(true, done);
+        },
+        error: (error: HttpErrorResponse) => {
+          const keep = [0, 401, 412].includes(error.status) || error.status >= 500;
+          if (keep) {
+            this.finish(anySent);
+            done();
+            return;
+          }
+          this.drop(next.id);
+          const alreadyGone = next.method === 'DELETE' && error.status === 404;
+          if (!alreadyGone) {
+            this.notify('offline.refused');
+          }
+          this.sendNext(true, done);
+        },
+      });
   }
 
   private finish(anySent: boolean): void {

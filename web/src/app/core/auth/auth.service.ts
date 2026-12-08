@@ -1,6 +1,7 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, finalize, map, of, shareReplay, tap } from 'rxjs';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { EMPTY, Observable, catchError, finalize, map, of, shareReplay, tap, throwError } from 'rxjs';
 import {
   AcceptInvitationResult,
   AuthState,
@@ -21,12 +22,21 @@ import {
 } from './auth.models';
 import { toFieldErrors } from '../http/field-errors';
 
+const LOGOUT_PENDING = 'nala.logoutPending';
+const LOGOUT_SUPERSEDED = 'superseded';
+export const SESSION_ENDED = 'nala.sessionEnded';
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly window = inject(DOCUMENT).defaultView;
+  private readonly pendingAccount = signal(this.readPendingLogout());
+  readonly logoutPending = computed(() => this.pendingAccount() !== null);
+  readonly logoutSubmitting = signal(false);
+  readonly logoutSuperseded = computed(() => this.pendingAccount() === LOGOUT_SUPERSEDED);
 
   /** Last known auth state; null until first loaded. */
-  readonly state = signal<AuthState | null>(null);
+  readonly state = signal<AuthState | null>(this.logoutPending() ? signedOutState(null) : null);
 
   /** The request in flight, shared by concurrent callers (e.g. several guards on one route). */
   private loading: Observable<AuthState> | null = null;
@@ -132,20 +142,97 @@ export class AuthService {
     );
   }
 
-  /** Ends this device's session only. */
-  logout(): Observable<void> {
-    return this.http.post<void>('/api/auth/logout', null).pipe(tap(() => this.signedOut()));
+  /** A suspended tab can still hold a previous account in memory. */
+  revalidate(): Observable<boolean> {
+    const previous = this.state();
+    if (!previous?.user || this.logoutPending()) {
+      return of(false);
+    }
+    return this.http.get<AuthState>('/api/auth/state').pipe(
+      map((state) => this.state() === previous && state.user?.id !== previous.user?.id),
+      catchError(() => of(false)),
+    );
   }
 
-  /** The session is gone (logout or expiry); the instance itself stays set up and keeps its email setting. */
+  /** Lock locally before requesting server revocation, and keep the lock if offline. */
+  logout(): Observable<void> {
+    const userId = this.pendingAccount() ?? this.state()?.user?.id;
+    if (!userId || this.logoutSuperseded()) {
+      return of(undefined);
+    }
+
+    const lockUntilConfirmed = this.logoutPending() || this.state()?.authentikEnabled === true;
+    if (lockUntilConfirmed) {
+      this.setPendingLogout(userId);
+      this.signedOut();
+    }
+    this.logoutSubmitting.set(true);
+    return this.http
+      .post<void>('/api/auth/logout', null, {
+        headers: { 'X-Nala-Account': userId },
+      })
+      .pipe(
+        catchError((error: HttpErrorResponse) => {
+          if (error.status === 412 && lockUntilConfirmed) {
+            this.setPendingLogout(LOGOUT_SUPERSEDED);
+            return EMPTY;
+          }
+          // The session already ended if the server confirms it has no valid cookie.
+          return error.status === 401 && lockUntilConfirmed ? of(undefined) : throwError(() => error);
+        }),
+        finalize(() => this.logoutSubmitting.set(false)),
+        tap(() => {
+          this.signedOut();
+          this.setPendingLogout(null);
+          try {
+            this.window?.localStorage.setItem(SESSION_ENDED, String(Date.now()));
+          } catch {
+            // Tabs will revalidate when the app returns to the foreground.
+          }
+        }),
+      );
+  }
+
+  /** The session is gone (logout or expiry); remember instance capabilities for this page. */
   signedOut(): void {
-    this.state.set({
-      setupRequired: false,
-      user: null,
-      smtpEnabled: this.state()?.smtpEnabled ?? false,
-    });
+    this.state.set(signedOutState(this.state()));
+  }
+
+  continueAfterSupersededLogout(): void {
+    if (this.logoutSuperseded()) {
+      this.setPendingLogout(null);
+      this.window?.location.replace('/login');
+    }
+  }
+
+  private readPendingLogout(): string | null {
+    try {
+      return this.window?.sessionStorage.getItem(LOGOUT_PENDING) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  private setPendingLogout(userId: string | null): void {
+    this.pendingAccount.set(userId);
+    try {
+      if (userId === null) {
+        this.window?.sessionStorage.removeItem(LOGOUT_PENDING);
+      } else {
+        this.window?.sessionStorage.setItem(LOGOUT_PENDING, userId);
+      }
+    } catch {
+      // The in-memory lock still applies on this page.
+    }
   }
 }
+
+const signedOutState = (previous: AuthState | null): AuthState => ({
+  setupRequired: false,
+  user: null,
+  smtpEnabled: previous?.smtpEnabled ?? false,
+  ...(previous?.authentikEnabled ? { authentikEnabled: true } : {}),
+});
 
 const invitationUrl = (token: string) => `/api/auth/invitations/${encodeURIComponent(token)}`;
 const resetUrl = (token: string) => `/api/auth/password-resets/${encodeURIComponent(token)}`;

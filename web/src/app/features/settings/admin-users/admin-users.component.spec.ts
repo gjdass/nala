@@ -120,6 +120,15 @@ describe('AdminUsersComponent', () => {
     expect(actions('Chloe')).not.toBeNull();
   });
 
+  it('offers Authentik management for a caregiver and the admin when the pilot is on', async () => {
+    await render();
+    fixture.componentRef.setInput('authentikEnabled', true);
+    await fixture.whenStable();
+    await openMenu('Anna');
+    expect(menuItem('authentik-recovery')).not.toBeNull();
+    expect(menuItem('reset-link')).toBeNull();
+  });
+
   it('offers only Reset link', async () => {
     await render();
     await openMenu('Ben');

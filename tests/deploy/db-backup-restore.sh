@@ -44,6 +44,10 @@ wait_healthy() {
 
 post() { curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "$2" "$base$1"; }
 
+db() {
+  docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAX -v ON_ERROR_STOP=1'
+}
+
 account='{"email":"parent@example.com","password":"correct horse battery"}'
 
 docker compose up -d --build
@@ -52,6 +56,15 @@ wait_healthy
 status="$(post /api/auth/setup '{"email":"parent@example.com","displayName":"Parent","password":"correct horse battery","language":"en","familyName":"Backup family"}')"
 [ "$status" = 200 ] || fail "setup returned $status"
 echo "ok: data created"
+
+# A retired pair is durable; this in-progress verification approval must not survive restore.
+db <<'SQL'
+INSERT INTO authentik_identity_links (issuer, subject, user_id, created_at, retired_at)
+SELECT 'https://identity.example/', 'retired-test-subject', id, now(), now() FROM users;
+INSERT INTO authentik_recoveries (user_id, expires_at)
+SELECT id, now() + interval '30 minutes' FROM users;
+SQL
+[ "$(db <<< 'SELECT count(*) FROM authentik_recoveries;')" = 1 ] || fail "recovery fixture missing"
 
 scripts/db-backup.sh "$work/first.sql.gz" || fail "db-backup.sh failed"
 [ -s "$work/first.sql.gz" ] || fail "the backup file is empty"
@@ -76,6 +89,11 @@ echo "ok: restore refused across migrations"
 
 scripts/db-restore.sh "$work/first.sql.gz" || fail "db-restore.sh failed"
 echo "ok: backup restored"
+[ "$(db <<< "SELECT count(*) FROM authentik_identity_links WHERE subject = 'retired-test-subject' AND retired_at IS NOT NULL;")" = 1 ] \
+  || fail "retired identity link did not survive restore"
+[ "$(db <<< 'SELECT count(*) FROM authentik_recoveries;')" = 0 ] || fail "recovery approval was restored"
+echo "ok: retired link persists and recovery approval is excluded"
+
 
 scripts/db-backup.sh "$work/second.sql.gz" || fail "second backup failed"
 # pg_dump stamps each dump with a random \restrict key; everything else must match.

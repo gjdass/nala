@@ -18,11 +18,22 @@
       "subtitle": "Créez le compte administrateur de cette instance et nommez votre famille.",
       "submit": "Créer le compte"
     },
+    "logout": {
+      "supersededTitle": "Compte changé",
+      "supersededDescription": "Le navigateur utilise un autre compte. La session précédente n’a pas pu être fermée depuis cet onglet.",
+      "continue": "Continuer avec la session actuelle",
+      "title": "Déconnexion en attente",
+      "description": "Nala est verrouillé jusqu’à la fermeture de cette session. Rétablissez la connexion et réessayez.",
+      "failed": "La déconnexion a échoué.",
+      "retry": "Réessayer la déconnexion"
+    },
     "login": {
       "title": "Connexion à Nala",
       "subtitle": "Bon retour.",
       "submit": "Se connecter",
       "forgot": "Mot de passe oublié ?",
+      "authentik": "Se connecter avec Authentik",
+      "authentikFailed": "La connexion avec Authentik a échoué. Si vous avez ouvert Nala depuis l’écran d’accueil, revenez-y et réessayez. Vous pouvez aussi vous connecter avec votre mot de passe Nala et associer votre compte Authentik dans les paramètres.",
       "askAdmin": "Mot de passe oublié ? Demandez un lien de réinitialisation à l'administrateur de la famille."
     },
     "forgot": {
@@ -121,6 +132,30 @@
       "language": "Langue"
     },
     "authentik": {
+      "manage": "Gérer le lien Authentik",
+      "manageTitle": "Lien Authentik de {{name}}",
+      "manageDone": "Paramètres du lien Authentik mis à jour.",
+      "manageFailed": "L’action Authentik a échoué. Vérifiez votre mot de passe et réessayez.",
+      "noLink": "Ce compte n’a jamais été associé à une identité Authentik.",
+      "approvalExpires": "L’autorisation de remplacement expire le {{date}}.",
+      "soleAdmin": "Utilisez la récupération du mot de passe local pour ce compte administrateur. Le remplacement du lien Authentik nécessite une procédure de vérification indépendante.",
+      "verified": "J’ai vérifié l’identité de cette personne par un canal de confiance.",
+      "recoveryRequired": "Demandez à votre administrateur d’autoriser un nouveau lien. Vous pouvez toujours utiliser votre mot de passe Nala.",
+      "replace": "Associer un nouveau compte Authentik",
+      "action": {
+        "start": {
+          "label": "Autoriser le remplacement",
+          "detail": "Cette action retire l’ancien lien Authentik et ferme toutes les sessions Nala de cette personne. Elle dispose de 30 minutes pour se connecter avec son mot de passe Nala et associer un nouveau compte."
+        },
+        "cancel": {
+          "label": "Annuler l’autorisation",
+          "detail": "Cette action annule l’autorisation de remplacement. L’ancien lien Authentik reste désactivé."
+        },
+        "revoke": {
+          "label": "Révoquer le lien compromis",
+          "detail": "Cette action retire le lien Authentik, ferme toutes les sessions Nala de ce compte, annule le remplacement en cours et révoque ses connexions MCP."
+        }
+      },
       "title": "Authentik",
       "review": "Associer votre compte Nala {{ local }} au compte Authentik {{ provider }} ?",
       "cancel": "Annuler",

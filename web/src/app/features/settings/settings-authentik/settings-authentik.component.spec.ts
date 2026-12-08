@@ -39,4 +39,30 @@ describe('SettingsAuthentikComponent', () => {
     expect(new FormData(form).get('__RequestVerificationToken')).toBe('csrf-token');
     expect(host.querySelector('input[type="password"]')).toBeNull();
   });
+
+  it('withholds replacement until the administrator has approved it', async () => {
+    await TestBed.configureTestingModule({
+      imports: [SettingsAuthentikComponent, translocoTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(SettingsAuthentikComponent);
+    fixture.componentRef.setInput('localAccount', 'caregiver@example.com');
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/authentik').flush({
+      linked: false,
+      recoveryRequired: true,
+      recoveryExpiresAt: null,
+      requestToken: 'csrf-token',
+    });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.textContent).toContain('Ask your administrator to approve a replacement link.');
+    expect(host.querySelector('form[action$="/start"]')).toBeNull();
+  });
 });

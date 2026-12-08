@@ -75,6 +75,29 @@ describe('LoginPage', () => {
     expect(submit().textContent?.trim()).toBe(en.auth.login.submit);
   });
 
+  it('offers a top-level Authentik sign-in only when enabled', async () => {
+    const authentik = () => host().querySelector('[data-testid="authentik-sign-in"]');
+    expect(authentik()).toBeNull();
+    auth.state.set({
+      setupRequired: false,
+      user: null,
+      smtpEnabled: false,
+      authentikEnabled: true,
+    });
+    await fixture.whenStable();
+    expect(authentik()?.getAttribute('href')).toBe('/api/auth/authentik/sign-in');
+  });
+
+  it('keeps the password path available after an unsuccessful Authentik return', async () => {
+    route.snapshot.queryParamMap = convertToParamMap({ authentik: 'failed' });
+    fixture = TestBed.createComponent(LoginPage);
+    await fixture.whenStable();
+    expect(host().querySelector('[data-testid="authentik-failed"]')?.textContent).toContain(
+      'Authentik',
+    );
+    expect(submit().disabled).toBe(false);
+  });
+
   it('shows a required error per empty field on submit, and sends nothing', async () => {
     await send();
 

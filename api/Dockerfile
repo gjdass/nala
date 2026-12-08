@@ -13,7 +13,8 @@ RUN dotnet publish Nala.Api/Nala.Api.csproj -c Release -o /app --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app ./
-RUN install -d -o app -g app -m 0700 /home/app/.aspnet/DataProtection-Keys /home/app/.aspnet/nala-oauth
+RUN chmod -R a+rX /app \
+    && install -d -o app -g app -m 0700 /home/app/.aspnet/DataProtection-Keys /home/app/.aspnet/nala-oauth
 USER app
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Nala.Api.dll"]

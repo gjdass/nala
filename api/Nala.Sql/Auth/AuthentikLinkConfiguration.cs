@@ -39,3 +39,15 @@ public sealed class AuthentikLinkIntentConfiguration : IEntityTypeConfiguration<
         intent.HasIndex(x => x.ExpiresAt).HasDatabaseName("ix_authentik_intents_expiry");
     }
 }
+
+public sealed class AuthentikRecoveryConfiguration : IEntityTypeConfiguration<AuthentikRecovery>
+{
+    public void Configure(EntityTypeBuilder<AuthentikRecovery> recovery)
+    {
+        recovery.ToTable("authentik_recoveries");
+        recovery.HasKey(x => x.UserId);
+        recovery.Property(x => x.UserId).HasColumnName("user_id").ValueGeneratedNever();
+        recovery.Property(x => x.ExpiresAt).HasColumnName("expires_at");
+        recovery.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

@@ -426,6 +426,42 @@ describe('AuthService', () => {
     expect(service.state()).toEqual({ setupRequired: false, user: null, smtpEnabled: false });
   });
 
+  it('locks immediately and keeps the lock until offline logout can be retried', async () => {
+    service.state.set({ ...admin, authentikEnabled: true });
+    const first = firstValueFrom(service.logout());
+    const lockedUser = service.state()?.user;
+    http.expectOne('/api/auth/logout').error(new ProgressEvent('offline'));
+    await expect(first).rejects.toMatchObject({ status: 0 });
+    expect(lockedUser).toBeNull();
+    expect(service.logoutPending()).toBe(true);
+
+    const retry = firstValueFrom(service.logout());
+    http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+    await retry;
+    expect(service.logoutPending()).toBe(false);
+  });
+
+  it('keeps the current UI signed in if logout fails with the pilot disabled', async () => {
+    service.state.set(admin);
+    const attempt = firstValueFrom(service.logout());
+    http.expectOne('/api/auth/logout').error(new ProgressEvent('offline'));
+    await expect(attempt).rejects.toMatchObject({ status: 0 });
+    expect(service.state()).toEqual(admin);
+    expect(service.logoutPending()).toBe(false);
+  });
+
+  it('keeps the account unresolved after another account takes over the cookie', () => {
+    service.state.set({ ...admin, authentikEnabled: true });
+    const signedOut = vi.fn();
+    service.logout().subscribe({ next: signedOut });
+    http.expectOne('/api/auth/logout').flush(null, { status: 412, statusText: 'Precondition Failed' });
+    expect(signedOut).not.toHaveBeenCalled();
+    expect(service.state()?.user).toBeNull();
+    expect(service.logoutSuperseded()).toBe(true);
+    expect(sessionStorage.getItem('nala.logoutPending')).toBe('superseded');
+    sessionStorage.removeItem('nala.logoutPending');
+  });
+
   it('signedOut() forgets the user, the instance stays set up', () => {
     service.state.set(admin);
 

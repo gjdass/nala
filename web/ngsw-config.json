@@ -6,6 +6,8 @@
     "!/**/*.*",
     "!/**/*__*",
     "!/**/*__*/**",
+    "!/api/auth/logout",
+    "!/api/auth/state",
     "!/api/auth/authentik",
     "!/api/auth/authentik/**",
     "!/api/oauth/authorize",

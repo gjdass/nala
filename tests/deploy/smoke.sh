@@ -26,6 +26,8 @@ echo "Copying a clean tree to $work"
 commit="$(git -C "$repo" rev-parse --short HEAD)"
 
 cd "$work"
+# A restrictive checkout must still produce images readable by their non-root runtime users.
+chmod 600 api/Nala.Api/appsettings.json web/nginx.conf
 cp .env.example .env
 sed -i.bak "s/^NALA_HTTP_PORT=.*/NALA_HTTP_PORT=$port/" .env && rm .env.bak
 
@@ -61,6 +63,10 @@ echo "ok: web build stamped with commit $commit"
 
 # nginx sees the same Host and scheme header as it would behind the HTTPS terminator.
 https_proxy=(-H 'X-Forwarded-Proto: https')
+authentik_status="$(curl -sS "${https_proxy[@]}" -o /dev/null -w '%{http_code}' "$base/api/auth/authentik")"
+[ "$authentik_status" = 404 ] || fail "default-off Authentik link status returned $authentik_status"
+echo "ok: default-off Authentik link status reaches the API without an nginx redirect"
+
 metadata="$(curl -fsS "${https_proxy[@]}" "$base/.well-known/oauth-protected-resource/api/mcp")"
 grep -Fq "https://localhost:$port/api/mcp" <<<"$metadata" || fail "MCP resource discovery advertises the wrong URL"
 issuer="$(curl -fsS "${https_proxy[@]}" "$base/.well-known/oauth-authorization-server")"

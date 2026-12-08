@@ -8,6 +8,8 @@ import { TranslocoPipe } from '@jsverse/transloco';
 
 interface AuthentikLinkStatus {
   linked: boolean;
+  recoveryRequired: boolean;
+  recoveryExpiresAt: string | null;
   account: string | null;
   reviewId: string | null;
   requestToken: string;

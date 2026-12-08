@@ -273,10 +273,38 @@ public static class AuthEndpoints
             new ErrorResponse($"resetLink{problem}"),
             statusCode: problem == ResetLinkProblem.Unknown ? StatusCodes.Status404NotFound : StatusCodes.Status410Gone);
 
+    internal static void UseExpectedNalaAccount(this WebApplication app) =>
+        app.Use(async (context, next) =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api") &&
+                context.Request.Headers.TryGetValue("X-Nala-Account", out var expected) &&
+                CurrentUser(context) is { } user &&
+                (!Guid.TryParse(expected, out var id) || id != user.Id))
+            {
+                context.Response.Headers.CacheControl = "no-store";
+                context.Response.StatusCode = StatusCodes.Status412PreconditionFailed;
+                return;
+            }
+
+            await next(context);
+        });
+
     /// <summary>Ends this device's session only.</summary>
     private static async Task<IResult> LogoutAsync(
         ClaimsPrincipal principal, SessionService sessions, HttpContext context, CancellationToken cancellationToken)
     {
+        context.Response.Headers.CacheControl = "no-store";
+        var site = context.Request.Headers["Sec-Fetch-Site"].ToString();
+        var origin = context.Request.Headers.Origin.ToString();
+        // Browsers attach these headers themselves. Reject cross-origin POSTs even from a
+        // same-site sibling host that could send the Strict session cookie.
+        if (site is not ("" or "same-origin") ||
+            (origin.Length != 0 && (!Uri.TryCreate(origin, UriKind.Absolute, out var url) ||
+                !string.Equals(url.Authority, context.Request.Host.Value, StringComparison.OrdinalIgnoreCase))))
+        {
+            return Results.BadRequest();
+        }
+
         if (CurrentSessionId(principal) is { } sessionId)
         {
             await sessions.EndAsync(sessionId, cancellationToken);
@@ -290,16 +318,19 @@ public static class AuthEndpoints
         HttpContext context, SessionService sessions, User user, CancellationToken cancellationToken)
     {
         var session = await sessions.StartAsync(user, cancellationToken);
-        await context.SignInAsync(
+        await IssueSessionCookieAsync(context, session);
+    }
+
+    internal static Task IssueSessionCookieAsync(HttpContext context, Session session) =>
+        context.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(
                 [
-                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
+                    new Claim(ClaimTypes.NameIdentifier, session.UserId.ToString()),
                     new Claim(SessionIdClaim, session.Id.ToString()),
                 ],
                 CookieAuthenticationDefaults.AuthenticationScheme)),
             new AuthenticationProperties { IsPersistent = true });
-    }
 
     /// <summary>
     /// Runs on every request carrying the cookie: the server-side session must still exist and be live.

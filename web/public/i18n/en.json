@@ -18,11 +18,22 @@
       "subtitle": "Create the admin account for this instance and name your family.",
       "submit": "Create account"
     },
+    "logout": {
+      "supersededTitle": "Account changed",
+      "supersededDescription": "The browser now has a different account. The previous session could not be ended from this tab.",
+      "continue": "Continue with current session",
+      "title": "Sign-out pending",
+      "description": "Nala is locked until it can end this session. Reconnect and retry sign-out.",
+      "failed": "Sign-out could not be completed.",
+      "retry": "Retry sign-out"
+    },
     "login": {
       "title": "Log in to Nala",
       "subtitle": "Welcome back.",
       "submit": "Log in",
       "forgot": "Forgot password?",
+      "authentik": "Sign in with Authentik",
+      "authentikFailed": "Authentik sign-in could not be completed. If you opened Nala from your Home Screen, return there and try again. You can also sign in with your Nala password and link your Authentik account in Settings.",
       "askAdmin": "Forgot your password? Ask your family's admin for a reset link."
     },
     "forgot": {
@@ -121,6 +132,30 @@
       "language": "Language"
     },
     "authentik": {
+      "manage": "Manage Authentik link",
+      "manageTitle": "Authentik link for {{name}}",
+      "manageDone": "Authentik link settings updated.",
+      "manageFailed": "The Authentik action could not be completed. Check your password and try again.",
+      "noLink": "This account has never linked an Authentik identity.",
+      "approvalExpires": "Replacement approval expires {{date}}.",
+      "soleAdmin": "Use local password recovery for this admin account. An independently verified procedure is required to replace its Authentik link.",
+      "verified": "I verified this caregiver through a trusted channel.",
+      "recoveryRequired": "Ask your administrator to approve a replacement link. You can still use your Nala password.",
+      "replace": "Link a replacement Authentik account",
+      "action": {
+        "start": {
+          "label": "Approve replacement",
+          "detail": "This retires the old Authentik link and signs this caregiver out of all Nala sessions. They have 30 minutes to sign in with their Nala password and link a replacement."
+        },
+        "cancel": {
+          "label": "Cancel approval",
+          "detail": "This cancels the replacement approval. The previous Authentik link stays retired."
+        },
+        "revoke": {
+          "label": "Revoke compromised link",
+          "detail": "This retires the Authentik link, ends all Nala sessions for this account, cancels pending replacement, and revokes its MCP connections."
+        }
+      },
       "title": "Authentik",
       "review": "Link your Nala account {{ local }} to Authentik account {{ provider }}?",
       "cancel": "Cancel",

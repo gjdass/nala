@@ -18,7 +18,7 @@
             {{ 'settings.admin.noActivity' | transloco }}
           }
         </span>
-        @if (!user.isAdmin) {
+        @if (!user.isAdmin || authentikEnabled()) {
           <button
             memberAction
             mat-icon-button
@@ -38,8 +38,15 @@
 
 <mat-menu #actions="matMenu" xPosition="before">
   <ng-template matMenuContent let-user="user">
-    <button mat-menu-item type="button" (click)="resetLink(user)" data-testid="reset-link">
-      {{ 'settings.admin.resetLink' | transloco }}
-    </button>
+    @if (!user.isAdmin) {
+      <button mat-menu-item type="button" (click)="resetLink(user)" data-testid="reset-link">
+        {{ 'settings.admin.resetLink' | transloco }}
+      </button>
+    }
+    @if (authentikEnabled()) {
+      <button mat-menu-item type="button" (click)="authentikRecovery(user)" data-testid="authentik-recovery">
+        {{ 'settings.authentik.manage' | transloco }}
+      </button>
+    }
   </ng-template>
 </mat-menu>

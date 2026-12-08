@@ -75,6 +75,7 @@ using (var scope = app.Services.CreateScope())
     if (!authentik.Enabled)
     {
         database.Set<AuthentikLinkIntent>().ExecuteDelete();
+        database.Set<AuthentikRecovery>().ExecuteDelete();
     }
 }
 
@@ -86,12 +87,15 @@ if (mcp.Enabled)
 app.UseAuthentik(authentik);
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseExpectedNalaAccount();
 
 app.MapNalaHealth();
 app.MapNalaAuth();
 if (authentik.Enabled)
 {
     app.MapAuthentikLink();
+    app.MapAuthentikRecovery();
+    app.MapAuthentikSignIn();
 }
 app.MapNalaAccount();
 app.MapNalaAdmin();
