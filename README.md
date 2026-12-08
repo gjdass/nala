@@ -53,6 +53,8 @@ Logging in needs HTTPS too: the session cookie is `Secure`, so over plain HTTP t
 
 ### Authentik sign-in pilot
 
+Follow the [activation, iPhone checks, and rollback checklist](docs/specs/18-authentik-rollout.md).
+
 On an isolated HTTPS staging instance, use a confidential Authentik OIDC client with the provider-specific issuer and a subject based on a stable internal identifier. Register both exact redirect URIs, using the canonical `NALA_PUBLIC_URL` origin without a trailing slash:
 
 - `<NALA_PUBLIC_URL>/api/auth/authentik/callback` for account linking
