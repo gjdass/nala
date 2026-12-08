@@ -32,9 +32,9 @@ Settled rules, kept up to date: when a decision changes, rewrite it here (never 
 
 - As a parent, I want to … so that …
 
-## Acceptance criteria
+## Functional acceptance criteria
 
-Each item becomes at least one test, written failing first.
+Describe observable behavior and contracts. Existing tests can cover a criterion. Add failing tests first for new behavior and coverage gaps.
 
 ### Shared criteria
 <!-- Activity sections: one line per shared group of spec 04 that applies. -->
@@ -48,9 +48,17 @@ Each item becomes at least one test, written failing first.
 <!-- Added by /slice before the first one is built. Once the spec is done, collapse to:
      Built in N slices, all done; each is a commit "Spec NN slice N: …" (`git log --grep "Spec NN slice"`). -->
 
-Each slice goes red → green → commit on `master`, in this order.
+Each slice follows the [shared development workflow](../../CLAUDE.md#development-workflow).
 
 - [ ] **Slice 1 — …** What it builds. Covers: …
+
+## Implementation verification
+
+Link to the [shared implementation checks](../../CLAUDE.md#implementation-verification). List only feature-specific contracts, fixtures or checks the slice plan needs to call out.
+
+<!-- Add a Release qualification section only when this feature needs it. List the activation
+     or cutover it blocks, the required checks, and where to record evidence or open gates.
+     See ../../CLAUDE.md#release-qualification for the authorization rules. -->
 
 ## Data
 

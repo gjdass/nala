@@ -42,12 +42,14 @@ Status: `idea` → `specified` → `in progress` → `done`. A feature moves to 
 | 14 | Foods tried | — | idea | In Trends or Feed: the solids foods introduced, with their reactions (allergic reactions flagged). |
 | 15 | Family admin handover | — | idea | Let a family admin pass the role to another member (today the role never changes, and deleting the admin's account deletes the family). |
 | 16 | Corrected age for premature babies | — | idea | An optional due date on the baby profile, so Trends' growth percentiles (12) use the corrected age. Today they use the age since birth, which reads low for a premature baby. |
-| 17 | Authentication modernization and read-only MCP | [17-auth-mcp.md](17-auth-mcp.md) | in progress | Family consent, connection settings and baby discovery are built. The [synthetic trial](17-compatibility-results.md) verified both providers. Bounded history, five trend categories and the Compose rollout rehearsal are verified. Live connector surfaces and the installed-PWA upgrade check remain open. |
-| 18 | Authentik sign-in for the Nala app | [18-authentik-sign-in.md](18-authentik-sign-in.md) | in progress | Opt-in account linking pilot before enabling Authentik sign-in. |
+| 17 | Authentication modernization and read-only MCP | [17-auth-mcp.md](17-auth-mcp.md) | in progress | Bounded history and five trend categories are verified. The [release gates](17-auth-mcp.md#release-qualification) track the remaining live connector and installed-PWA checks. |
+| 18 | Authentik sign-in for the Nala app | [18-authentik-sign-in.md](18-authentik-sign-in.md) | in progress | Opt-in app sign-in and recovery are implemented. [App activation and MCP issuer cutover](18-authentik-sign-in.md#release-qualification) have separate release gates. |
 
 ## Build plan
 
 Specs are numbered in build order: build 01, then 02, and so on. If the order of the remaining sections changes, renumber them before building. Each spec is split into **vertical slices** (small end-to-end increments: DB → API → UI), listed in a "Build slices" section of the spec and approved before the first one is built. Each slice goes red → green → commit on `master`. To build the next slice, use `/slice <spec number>` in Claude Code or mention the `$slice` skill with the spec number in Codex.
+
+Spec status tracks implementation. Use the [shared development workflow](../../CLAUDE.md#development-workflow) and record any pending release gates in the feature spec.
 
 When a spec is done, keep it describing the app as it is, not how it got there: fold every change into its Decisions and Acceptance criteria (rewrite or remove what changed, never append a contradicting paragraph) and collapse its Build slices to one line pointing at the commits (`git log --grep "Spec NN slice"`). Rules shared by several sections go into spec 04, not into each section spec.
 

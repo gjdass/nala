@@ -2,6 +2,8 @@
 
 This checklist covers the app-side pilot in [spec 18](18-authentik-sign-in.md). Nala continues to issue and validate its MCP credentials. Password sign-in and local recovery remain available throughout the pilot.
 
+Use this checklist during [authorized app release qualification](18-authentik-sign-in.md#app-sign-in-activation).
+
 ## Prepare the pilot
 
 1. Build the candidate images and rehearse an upgrade with synthetic accounts and data. Back up PostgreSQL with `scripts/db-backup.sh` and back up the `nala-keys` volume separately. Record the prior app images for rollback. Keep the current public origin and MCP configuration.
