@@ -75,6 +75,8 @@ Specs live in `docs/specs/`. The overview (global decisions + full feature list)
 @docs/specs/00-overview.md
 
 - Before working on a feature, read its spec in `docs/specs/`. If it has no spec yet, write one with the user (from `_template.md`) before coding.
+- When drafting or revising a spec, walk through the affected user journeys before writing build slices. Show where each journey starts, what the user sees and does, what happens automatically, and where the user ends up. Cover existing users and relevant failure or recovery paths.
+- Surface product decisions the user has not made, including choices that change screens, required steps, defaults, permissions, or how existing accounts and data are handled. Group the consequential questions in spec review and give a recommendation when it helps. Record the user's decisions as acceptance criteria. Keep assumptions and proposals under Open questions until the user confirms them. A request to build a slice authorizes implementation of the agreed behavior and routine technical choices.
 - Feature implementation is done when its functional acceptance criteria are covered by passing tests. Track applicable release qualification gates separately until verified.
-- If a decision changes during implementation, update the spec first, then the code.
+- If implementation exposes an unresolved product decision or requires changing agreed behavior, ask the user before implementing that part. Update the spec with the agreed behavior before changing the code.
 - Any new feature idea goes into the overview's feature list immediately, even as a one-liner, so nothing gets lost.

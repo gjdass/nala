@@ -32,6 +32,13 @@ Settled rules, kept up to date: when a decision changes, rewrite it here (never 
 
 - As a parent, I want to … so that …
 
+## User journeys
+
+<!-- For each affected flow, describe the entry point, what the user sees and does,
+     what happens automatically, and the result. Include how existing users transition
+     and how users recover from relevant failures. Put unconfirmed product choices
+     under Open questions and carry agreed behavior into the acceptance criteria. -->
+
 ## Functional acceptance criteria
 
 Describe observable behavior and contracts. Existing tests can cover a criterion. Add failing tests first for new behavior and coverage gaps.
@@ -74,4 +81,4 @@ What this feature deliberately does not do (global rules from the overview, e.g.
 
 ## Open questions
 
-- …
+- **Decision needed:** … **Recommendation and tradeoff:** …
