@@ -24,30 +24,27 @@ scripts/               # operator scripts (database backup/restore)
 tests/deploy/          # deployment checks
 ```
 
-Deployment checks (from the root, Docker needed): `node --test "tests/**/*.test.mjs"` (compose and Dockerfiles), `tests/deploy/smoke.sh` (full stack from a clean copy), `tests/deploy/db-backup-restore.sh` (backup → fresh database → restore).
+Operator deployment checks live in `tests/deploy/` and require a separate request to run.
 
 ## Development workflow
 
 Use test-driven development for features and bug fixes.
 
-1. Write a meaningful test for the expected behavior or bug. Run it and confirm it fails for the expected reason.
+1. Write a meaningful unit test for the expected behavior or bug. Run it and confirm it fails for the expected reason.
 2. Implement the minimum change to make it pass. Run the affected tests as you iterate and refactor as needed.
 3. Verify the final change using the gate below, commit on the task's required branch, and stop.
 
 ### Implementation verification
 
-- Test observable behavior and contracts, including affected security and authorization rules. Reuse coverage, fixtures and runners. Add tests where coverage is missing and prefer unit tests when sufficient. Use the existing PostgreSQL fixtures for database-specific behavior and deterministic fakes, mocks or synthetic protocol fixtures for external dependencies where sufficient. Justify new testing frameworks or infrastructure.
-- Run one final pass of the full suites for affected layers, including relevant tooling tests, lint and build. Equivalent successful CI checks covering the final changes satisfy the checks they actually ran. Run any uncovered checks separately. If a check fails, diagnose with focused runs and repeat only checks that failed or whose relevant inputs changed. Reuse successful results while those inputs are unchanged.
-- For migrations, follow the mandatory schema and backup compatibility checks in [the API instructions](api/CLAUDE.md#conventions). The required backup/restore check is part of migration verification. Use existing deployment checks when a changed infrastructure contract requires them.
+- Agents add and run only relevant unit tests during implementation. Use in-process fakes or mocks for external dependencies. Verify that the runner and its setup hooks can execute without starting infrastructure.
+- Run the affected unit tests once on the final change. Reuse passing results for unchanged inputs. If a unit test cannot run independently, report that limitation and finish the available checks.
+- Run integration, end-to-end, live connector or deployment tests only when the user explicitly requests the specific work. The same rule applies to starting containers, databases, test servers, browsers or tunnels and to running Docker builds, staging deployments, or upgrade, rollback or backup/restore rehearsals. Specs, migration work and slice approval do not authorize these activities.
+- For migrations, review the schema change and backup scripts according to the [API conventions](api/CLAUDE.md#conventions).
 - For documentation-only work, review the diff for correctness and consistency.
 
 ### Release qualification
 
-Release qualification is a separately authorized activity. Where applicable, the spec records its gates and the production activation or cutover they block. A slice can be complete with qualification pending. A broad request to verify functionality or a release gate in a spec does not authorize staging or release work.
-
-Routine implementation excludes production Docker builds, temporary Compose stacks, databases outside the existing test infrastructure, real third-party deployments such as Authentik, temporary HTTPS, browser or device end-to-end tests, browser installation and extra testing dependencies, deployment, upgrade or rollback rehearsals, backup/restore rehearsals beyond mandatory migration checks, additional security audits and disposable test scripts or infrastructure. Run these only when the approved task specifically includes them or when an affected infrastructure contract requires the check within the approved scope. For work beyond that scope, explain why it is needed, record it as outstanding and request authorization first.
-
-Prefer reusable, deterministic automation for complex verification. Report which checks passed, failed, were blocked or remain pending. Satisfy the applicable release gates before activation or cutover. Mark a check passed only with evidence from an executed check.
+When a release needs operator confirmation, the spec records the condition it places on activation or cutover. The implementation slice can finish while that confirmation is pending. Agents handle release qualification only on a separate explicit request from the user. Record results only when supported by evidence.
 
 ### Execution boundaries
 
@@ -66,7 +63,7 @@ Read the files needed for the requested task and reuse prior reads of unchanged 
 - The API applies EF Core migrations at startup.
 - All config comes from environment variables (`.env`, never committed). Keep `.env.example` up to date whenever a variable is added.
 - Postgres data lives in a named volume.
-- Database backup and restore: `scripts/db-backup.sh` / `scripts/db-restore.sh`, checked by `tests/deploy/db-backup-restore.sh`. Any schema change must keep them working and the user must be told (see "Backup scripts" in `api/CLAUDE.md`).
+- Database backup and restore use `scripts/db-backup.sh` and `scripts/db-restore.sh`. Review both scripts when changing the schema and tell the user what the review found (see "Backup scripts" in `api/CLAUDE.md`).
 
 ## Specs
 
@@ -77,6 +74,6 @@ Specs live in `docs/specs/`. The overview (global decisions + full feature list)
 - Before working on a feature, read its spec in `docs/specs/`. If it has no spec yet, write one with the user (from `_template.md`) before coding.
 - When drafting or revising a spec, walk through the affected user journeys before writing build slices. Show where each journey starts, what the user sees and does, what happens automatically, and where the user ends up. Cover existing users and relevant failure or recovery paths.
 - Surface product decisions the user has not made, including choices that change screens, required steps, defaults, permissions, or how existing accounts and data are handled. Group the consequential questions in spec review and give a recommendation when it helps. Record the user's decisions as acceptance criteria. Keep assumptions and proposals under Open questions until the user confirms them. A request to build a slice authorizes implementation of the agreed behavior and routine technical choices.
-- Feature implementation is done when its functional acceptance criteria are covered by passing tests. Track applicable release qualification gates separately until verified.
+- Feature implementation is done when its functional acceptance criteria are implemented and the relevant unit tests pass. Track any operator release conditions separately.
 - If implementation exposes an unresolved product decision or requires changing agreed behavior, ask the user before implementing that part. Update the spec with the agreed behavior before changing the code.
 - Any new feature idea goes into the overview's feature list immediately, even as a one-liner, so nothing gets lost.

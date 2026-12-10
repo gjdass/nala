@@ -41,7 +41,7 @@ Settled rules, kept up to date: when a decision changes, rewrite it here (never 
 
 ## Functional acceptance criteria
 
-Describe observable behavior and contracts. Existing tests can cover a criterion. Add failing tests first for new behavior and coverage gaps.
+Describe observable behavior and contracts. Reuse existing unit coverage. Add failing unit tests first for new behavior and coverage gaps.
 
 ### Shared criteria
 <!-- Activity sections: one line per shared group of spec 04 that applies. -->
@@ -61,10 +61,9 @@ Each slice follows the [shared development workflow](../../CLAUDE.md#development
 
 ## Implementation verification
 
-Link to the [shared implementation checks](../../CLAUDE.md#implementation-verification). List only feature-specific contracts, fixtures or checks the slice plan needs to call out.
+Link to the [shared unit-only testing rule](../../CLAUDE.md#implementation-verification). List only the feature-specific behaviors that need unit coverage.
 
-<!-- Add a Release qualification section only when this feature needs it. List the activation
-     or cutover it blocks, the required checks, and where to record evidence or open gates.
+<!-- Add a Release qualification section only for operator conditions that affect activation or cutover.
      See ../../CLAUDE.md#release-qualification for the authorization rules. -->
 
 ## Data

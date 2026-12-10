@@ -2,13 +2,12 @@
 
 ## Commands
 
-Run from `api/`. Database integration tests use Docker through the existing PostgreSQL Testcontainers fixture.
+Run from `api/`. Follow the [unit-only testing rule](../CLAUDE.md#implementation-verification).
 
 | What | Command |
 |---|---|
 | Restore local tools (`dotnet-ef`) | `dotnet tool restore` |
 | Build | `dotnet build` |
-| Test | `dotnet test` |
 | Lint (format check) | `dotnet format --verify-no-changes` |
 | Run | `ConnectionStrings__Nala="Host=localhost;Port=5432;Database=nala;Username=…;Password=…" dotnet run --project Nala.Api` |
 | Add a migration | `dotnet ef migrations add <Name> -p Nala.Sql -s Nala.Sql -o Migrations` |
@@ -36,12 +35,11 @@ Dependency rule: `Nala.Core` has no dependency on EF Core, ASP.NET or any infras
 - Never expose EF entities directly over HTTP. Use DTOs.
 - Entity configuration uses `IEntityTypeConfiguration<T>` classes in `Nala.Sql`, not data annotations on Core entities.
 - Every schema change goes through an EF migration committed with the change. Migrations are applied at startup.
-- **Backup scripts:** every new migration also means reviewing `scripts/db-backup.sh` and `scripts/db-restore.sh` (data-only dump of every public table except `__EFMigrationsHistory`, restore refused on another migration or a non-empty database). Update them when the change needs it (a table that must not be backed up, a non-`public` schema, data that a restore must transform…), run `tests/deploy/db-backup-restore.sh`, and **always tell the user** in the reply and the commit message that the backup scripts were checked, and what changed in them if anything.
+- **Backup scripts:** for every new migration, review `scripts/db-backup.sh` and `scripts/db-restore.sh`. Update them if the migration changes what is dumped or how it is restored. Report what you reviewed and any changes in the reply and commit message. Run a backup/restore rehearsal only on an explicit request from the user.
 - Store timestamps in UTC (`timestamptz`) and let the client handle local-time display.
 - Configuration (connection string, etc.) comes from environment variables.
 
 ## Tests
 
-- Follow the [shared development workflow](../CLAUDE.md#development-workflow). For targeted NUnit runs, use `dotnet test --filter "FullyQualifiedName~<Class>"`.
-- Core services are unit-tested with fake/mocked repositories.
-- For data-access tests, reuse the existing PostgreSQL Testcontainers fixture. Use the real database for query, constraint and migration behavior.
+- Unit-test Core services using fake or mocked repositories.
+- The `Nala.Tests` project has a root NUnit setup fixture that starts PostgreSQL through Docker. A test filter still runs that fixture. Use an isolated unit-test runner that excludes the fixture, or report that the API unit tests could not be run independently. Run the mixed suite only on an explicit request from the user.

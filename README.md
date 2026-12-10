@@ -53,7 +53,7 @@ Logging in needs HTTPS too: the session cookie is `Secure`, so over plain HTTP t
 
 ### Authentik sign-in pilot
 
-Follow the [activation, iPhone checks, and rollback checklist](docs/specs/18-authentik-rollout.md).
+See [Spec 18](docs/specs/18-authentik-sign-in.md) for the app sign-in and recovery design.
 
 On an isolated HTTPS staging instance, use a confidential Authentik OIDC client with the provider-specific issuer and a subject based on a stable internal identifier. Register both exact redirect URIs, using the canonical `NALA_PUBLIC_URL` origin without a trailing slash:
 
@@ -62,7 +62,7 @@ On an isolated HTTPS staging instance, use a confidential Authentik OIDC client 
 
 Both flows use Authorization Code with S256 PKCE. App sign-in requests `openid`. Linking also requests `profile` and requires `preferred_username` or `name` for the confirmation screen. Verify that linking's `prompt=login` and `max_age=0` yield a fresh `auth_time` with the installed Authentik version. Verify the same literal issuer and subject across both flows, repeat sign-ins, and a test restore.
 
-In `.env`, set `NALA_AUTHENTIK_ISSUER` to the exact HTTPS issuer from discovery, including any trailing slash. Supply `NALA_AUTHENTIK_CLIENT_ID` and `NALA_AUTHENTIK_CLIENT_SECRET` through protected deployment configuration. Keep `NALA_AUTHENTIK_ENABLED=false` until the staging client and proxy are ready. Set it to `true` and recreate the API container to enable both flows. Preserve the public Host header, have the trusted TLS proxy overwrite `X-Forwarded-Proto` with `https`, and keep the Compose HTTP listener private. Omit Authentik callback request URLs, query strings, cookies, tokens, and request or response bodies from proxy logs.
+In `.env`, set `NALA_AUTHENTIK_ISSUER` to the exact HTTPS issuer from discovery, including any trailing slash. Supply `NALA_AUTHENTIK_CLIENT_ID` and `NALA_AUTHENTIK_CLIENT_SECRET` through protected deployment configuration. Keep `NALA_AUTHENTIK_ENABLED=false` until the staging client and proxy are ready. Set it to `true` and recreate the API container to enable both flows, then restart the `web` container to refresh nginx's upstream address. Preserve the public Host header, have the trusted TLS proxy overwrite `X-Forwarded-Proto` with `https`, and keep the Compose HTTP listener private. Omit Authentik callback request URLs, query strings, cookies, tokens, and request or response bodies from proxy logs.
 
 A caregiver first signs in with their Nala password, opens **Settings → Account**, and chooses **Link Authentik account**. They sign in to Authentik and confirm the two accounts. On later visits they can choose **Sign in with Authentik** on the login screen. Only a confirmed active identity link grants access to the existing Nala account. Password sign-in remains available, including for invitation and MCP consent continuations.
 
@@ -72,7 +72,7 @@ For a lost or incorrect Authentik link, first verify the caregiver through a tru
 
 If you suspect takeover, choose **Revoke compromised link**. This also revokes the caregiver’s MCP connections. The instance admin can revoke their own link and use local password access. An independently verified replacement procedure for the sole admin is a prerequisite for relying on Authentik for admin recovery.
 
-For a routine rollback, set `NALA_AUTHENTIK_ENABLED=false` and recreate the API container. This disables starts, callbacks, and Authentik recovery actions, and clears pending link attempts and replacement approvals. Preserve the database and `nala-keys` volume. Confirmed links, passwords, existing Nala sessions, and Nala's MCP issuer and grants remain available. Backups include confirmed and retired links and exclude pending attempts and replacement approvals. If you need to restore the previous app binary, disable Authentik first, keep the upgraded database schema and keys, and recreate both application containers from the previous build.
+For a routine rollback, set `NALA_AUTHENTIK_ENABLED=false`, recreate the API container, and restart the `web` container. This disables starts, callbacks, and Authentik recovery actions, and clears pending link attempts and replacement approvals. Preserve the database and `nala-keys` volume. Confirmed links, passwords, existing Nala sessions, and Nala's MCP issuer and grants remain available. Backups include confirmed and retired links and exclude pending attempts and replacement approvals. If you need to restore the previous app binary, disable Authentik first, keep the upgraded database schema and keys, and recreate both application containers from the previous build.
 
 ### ChatGPT and Claude integrations
 

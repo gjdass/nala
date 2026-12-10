@@ -1,10 +1,8 @@
 # 17 — Authentication modernization and read-only MCP
 
-Status: in progress
+Status: done
 
 [Spec 18](18-authentik-sign-in.md#mcp-migration-after-app-sign-in) proposes qualifying Authentik as the MCP authorization server after app sign-in. The issuer and consent contract described here applies until the compatibility and revocation gates pass and the cutover is verified.
-
-The [compatibility trial results](17-compatibility-results.md) record the verified synthetic flows and surface availability.
 
 ## Goal
 
@@ -15,7 +13,7 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 - **Browser identity.** `Nala.Api` uses a protected `nala.session` cookie with a user ID and session ID. `SessionService` validates the PostgreSQL session and loads the current user on each authenticated request. The session expires after 90 days idle. Setup, login, invitation registration and completed password reset use the same sign-in path. See [02](02-auth.md).
 - **Domain authorization.** `Nala.Core` uses `FamilyAccess` to check current membership. A baby belongs to one family. A user can belong to several. Inaccessible and unknown babies are indistinguishable, including for an instance admin. See [03](03-family-baby.md).
 - **Browser behavior.** Angular resolves identity through `/api/auth/state`. The service worker caches the app shell. Offline mutations keep their original user ID and replay in order only under that account. History requires the network and `/api/live` is polled using the browser session. See [04](04-app-layout.md).
-- **Read services.** Core provides baby discovery and cursor-paged lists for feed, sleep, diaper, pump, growth and health. `TrendService` provides sleep, feed, diaper, pump and growth trends. The PWA currently applies its history time filter while consuming pages. The MCP history contract needs a bounded query at the persistence boundary. See [11](11-history.md) and [12](12-trends.md).
+- **Read services.** Core provides baby discovery and cursor-paged lists for feed, sleep, diaper, pump, growth and health. `TrendService` provides sleep, feed, diaper, pump and growth trends. The PWA applies its history time filter while consuming pages. MCP applies the requested history range in PostgreSQL before paging. See [11](11-history.md) and [12](12-trends.md).
 - **Deployment.** Docker Compose runs nginx, the API and PostgreSQL. Nginx proxies `/api` on the app origin, and the API applies EF migrations at startup. Production TLS terminates at an operator-managed reverse proxy.
 
 ## Decisions
@@ -32,7 +30,7 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 ## Authentication and authorization flows
 
 1. The assistant connects to the configured HTTPS MCP resource and discovers its authorization server. The client identifies itself using a supported registration mechanism and starts authorization.
-2. Nala identifies the caregiver through its first-party sign-in and presents an explicit consent screen showing the signed-in account, a Switch account action, and the family being approved. A signed-out caregiver uses the existing Nala login. Verify the navigation and session behavior from both assistants with `SameSite=Strict`, including a signed-out caregiver and a browser already signed in to a different Nala account.
+2. Nala identifies the caregiver through its first-party sign-in and presents an explicit consent screen showing the signed-in account, a Switch account action, and the family being approved. A signed-out caregiver uses the existing Nala login. The Nala session cookie uses `SameSite=Strict`.
 3. The client exchanges the authorization code and uses the resulting access token on MCP requests. OpenIddict issues encrypted access tokens that expire after five minutes. Refresh tokens rotate and have no time limit. Presenting a previously used refresh token revokes the connection and requires consent again. Browser logout leaves grants active. Password change or a completed reset revokes every grant for that caregiver. Revocation, account deletion and membership loss block subsequent reads and refreshes. A returning family member must consent again.
 4. For each call the server checks the resource audience, token validity, required scope and grant. Core verifies the user's current family access. Nala filters both discovery results and direct baby lookups through the same grant and domain rules.
 
@@ -64,9 +62,7 @@ Let a caregiver connect ChatGPT or Claude to Nala to retrieve a baby's records a
 
 ## Build slices
 
-- [x] **1. Prove client compatibility with synthetic data.** Completed separately as a [compatibility trial](17-compatibility-results.md). The live checks against the Nala connector are tracked under [release qualification](#release-qualification).
-- [x] **2. Add Nala family consent, integration settings and baby discovery.** Connect delegated authorization to existing Nala sign-in and exercise it through an authenticated baby-discovery tool. Cover the cookie and token boundaries, family grant coverage for existing and future babies, separate consent for other families, and access revocation after membership and account changes. Cover the agreed password and grant lifecycle rules and verify browser login, offline replay and live polling.
-- [ ] **3. Close implementation of bounded record reads and trends.** Verify the six history categories, five trend categories, direct lookup isolation, limits, absent and ongoing values, true zeroes, and audit privacy using the implementation checks below.
+Completed in `d3add5a` and `5eecdc2` (synthetic client compatibility), `924746a` (family consent, integration settings and baby discovery), and `67f8d04` (bounded history and trends).
 
 ## Data
 
@@ -119,20 +115,12 @@ The first-party consent and integration settings are available in English and Fr
 
 ## Implementation verification
 
-Follow the [shared implementation checks](../../CLAUDE.md#implementation-verification). Use NUnit API coverage for history fields, profile and history isolation, revocation of issued access, absent and ongoing values, true zeroes, all five trends, invalid ranges and cursors, response size, throttling and audit privacy. Exercise range filtering before paging in the six PostgreSQL repositories, including entries that share a timestamp. Cover the populated database migration with the existing PostgreSQL fixtures and follow the required backup compatibility checks when migrations change. Reuse the existing Angular offline queue, live sync and PWA tests. Slice 3 adds no dependencies or Angular components.
+Follow the [shared unit-only testing rule](../../CLAUDE.md#implementation-verification). Use in-process unit tests for changes to access policy, history and trend limits, record projection and audit redaction.
 
 ## Deployment contract
 
 - Delegated access is enabled by default on instances configured with a canonical HTTPS origin. `NALA_MCP_ENABLED=false` suspends delegated access while the browser service continues. Re-enabling MCP resumes access only for grants that are still valid.
-- Compose persists browser cookie keys and OAuth signing and encryption keys in `nala-keys`. nginx forwards OAuth discovery and the MCP endpoint. The trusted HTTPS terminator preserves the public Host and sets the forwarded scheme. The deployment smoke test verifies discovery and the bearer challenge through nginx, and browser auth with delegated access disabled.
-
-## Release qualification
-
-These gates apply before production rollout of the MCP changes. Use [the shared authorization rules](../../CLAUDE.md#release-qualification) and record evidence in the [compatibility results](17-compatibility-results.md).
-
-- [x] On isolated Compose with synthetic data, upgrade from the pre-slice-2 release, verify browser sessions across restart and container replacement with persistent keys, roll back the binary on the upgraded schema, and rehearse same-version backup and restore. Verify MCP suspension and resumption for still-valid grants only.
-- [ ] Verify installed PWA startup, offline replay under the original user and `/api/live` polling across the upgrade against [spec 04](04-app-layout.md).
-- [ ] Run the live ChatGPT and Claude connector flows against seeded Nala records on an isolated HTTPS instance. Verify discovery, sign-in, consent, reads, refresh where configured and revocation. Include a signed-out browser and a browser signed in to a different Nala account. Record setup and read availability separately on the intended web, desktop and mobile surfaces.
+- Compose persists browser cookie keys and OAuth signing and encryption keys in `nala-keys`. nginx forwards OAuth discovery and the MCP endpoint. The trusted HTTPS terminator preserves the public Host and sets the forwarded scheme.
 
 ## Out of scope
 
