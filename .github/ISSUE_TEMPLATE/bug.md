@@ -1,7 +1,7 @@
 ---
 name: Bug report
 about: Report reproducible unexpected behavior
-labels: bug
+type: Bug
 ---
 
 [Report vulnerabilities privately](https://github.com/gjdass/nala/security/advisories/new).
