@@ -32,19 +32,19 @@ Use test-driven development for features and bug fixes.
 
 1. Write a meaningful unit test for the expected behavior or bug. Run it and confirm it fails for the expected reason.
 2. Implement the minimum change to make it pass. Run the affected tests as you iterate and refactor as needed.
-3. Verify the final change using the gate below, commit on the task's required branch, and stop.
+3. Reconcile current documentation and verify the final change using the gate below. Follow the shared slice workflow through handoff.
 
 ### Implementation verification
 
 - Agents add and run only relevant unit tests during implementation. Use in-process fakes or mocks for external dependencies. Verify that the runner and its setup hooks can execute without starting infrastructure.
 - Run the affected unit tests once on the final change. Reuse passing results for unchanged inputs. If a unit test cannot run independently, report that limitation and finish the available checks.
-- Run integration, end-to-end, live connector or deployment tests only when the user explicitly requests the specific work. The same rule applies to starting containers, databases, test servers, browsers or tunnels and to running Docker builds, staging deployments, or upgrade, rollback or backup/restore rehearsals. Specs, migration work and slice approval do not authorize these activities.
+- Run integration, end-to-end, live connector or deployment tests only when the user explicitly requests the specific work. The same rule applies to starting containers, databases, test servers, browsers or tunnels and to running Docker builds, staging deployments, or upgrade, rollback or backup/restore rehearsals. Issues, migration work and slice approval do not authorize these activities.
 - For migrations, review the schema change and backup scripts according to the [API conventions](api/CLAUDE.md#conventions).
 - For documentation-only work, review the diff for correctness and consistency.
 
 ### Release qualification
 
-When a release needs operator confirmation, the spec records the condition it places on activation or cutover. The implementation slice can finish while that confirmation is pending. Agents handle release qualification only on a separate explicit request from the user. Record results only when supported by evidence.
+When a release needs operator confirmation, the issue records the condition it places on activation or cutover. The implementation slice can finish while that confirmation is pending. Agents handle release qualification only on a separate explicit request from the user. Record results only when supported by evidence.
 
 ### Execution boundaries
 
@@ -65,15 +65,14 @@ Read the files needed for the requested task and reuse prior reads of unchanged 
 - Postgres data lives in a named volume.
 - Database backup and restore use `scripts/db-backup.sh` and `scripts/db-restore.sh`. Review both scripts when changing the schema and tell the user what the review found (see "Backup scripts" in `api/CLAUDE.md`).
 
-## Specs
+## Issues and shared skills
 
-Specs live in `docs/specs/`. The overview (global decisions + full feature list) is loaded below:
+Use the [handbook](docs/README.md) for current behavior. Read only relevant pages and affected layer instructions. Proposals, decisions, criteria and pending operator gates belong in [issues](https://github.com/gjdass/nala/issues). The [project](https://github.com/users/gjdass/projects/1) owns queue state. Never load historical specs by default.
 
-@docs/specs/00-overview.md
+Both clients use the same skill directories under `.claude/skills` through symlinks from `.agents/skills`. Invoke explicitly with `/spec`, `/next`, `/slice` in Claude or `$spec`, `$next`, `$slice` in Codex. Read the corresponding file directly if discovery is unavailable.
 
-- Before working on a feature, read its spec in `docs/specs/`. If it has no spec yet, write one with the user (from `_template.md`) before coding.
-- When drafting or revising a spec, walk through the affected user journeys before writing build slices. Show where each journey starts, what the user sees and does, what happens automatically, and where the user ends up. Cover existing users and relevant failure or recovery paths.
-- Surface product decisions the user has not made, including choices that change screens, required steps, defaults, permissions, or how existing accounts and data are handled. Group the consequential questions in spec review and give a recommendation when it helps. Record the user's decisions as acceptance criteria. Keep assumptions and proposals under Open questions until the user confirms them. A request to build a slice authorizes implementation of the agreed behavior and routine technical choices.
-- Feature implementation is done when its functional acceptance criteria are implemented and the relevant unit tests pass. Track any operator release conditions separately.
-- If implementation exposes an unresolved product decision or requires changing agreed behavior, ask the user before implementing that part. Update the spec with the agreed behavior before changing the code.
-- Any new feature idea goes into the overview's feature list immediately, even as a one-liner, so nothing gets lost.
+- [Spec](.claude/skills/spec/SKILL.md) turns a proposal into approved criteria and, where needed, linked slices.
+- [Next](.claude/skills/next/SKILL.md) checks the queue and claims one eligible issue.
+- [Slice](.claude/skills/slice/SKILL.md) plans and delivers one issue after approval.
+
+Never approve your own work or change priorities. Report missing permissions and unresolved decisions. Use synthetic examples only. Never publish family data, personal identifiers, private infrastructure details or credentials. [Report vulnerabilities privately](https://github.com/gjdass/nala/security/advisories/new).
