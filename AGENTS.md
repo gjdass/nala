@@ -28,20 +28,20 @@ Operator deployment checks live in `tests/deploy/` and require a separate reques
 
 ## Development workflow
 
-Use the [handbook](docs/README.md) for current behavior, [issues](https://github.com/gjdass/nala/issues) for proposals and decisions, and the [issue queue rules](CONTRIBUTING.md#issue-queue) for status and rank. Read only relevant pages, issues and layer instructions. Open referenced `@path` files if needed. Never load historical specs by default.
+Use the [handbook](docs/README.md) for current behavior and [GitHub Issues](https://github.com/gjdass/nala/issues) for ideas, agreed specifications and progress. Follow the [issue lifecycle](CONTRIBUTING.md#issue-lifecycle). Read only relevant pages, issues and layer instructions. Open referenced `@path` files if needed. Never load historical specs by default.
 
-### Selecting work
+### Starting work
 
-- Use GitHub CLI or API to verify native issue status, approval, assignees, parent scope, dependencies and active PRs. Check all pages. If permissions, rank or state are unclear, stop and report the gap. Never infer approval or reprioritize.
-- Resume your own approved In progress work when appropriate. Otherwise select one open, approved, unclaimed Todo issue without unresolved blockers or competing PRs. Choose executable children over tracking parents. Dependencies come first, then the single P0–P3 label, numeric `Order: N` from the issue body and lower issue number. Status alone never proves approval. A named issue still requires eligibility checks.
-- Selection alone is read-only. When authorized to take work, recheck availability, assign yourself and move the issue to In progress. Read back the assignee and native status after claiming. Verify status after every transition, including PR changes. Stop on conflicts or partial updates. Record progress and blockers on the issue and link blocking issues.
+- The maintainer chooses the issue. Start or resume implementation only when asked to work on that specific issue. A request to discuss or specify a change authorizes only that work. If the target is unclear, ask which issue to work on.
+- Use GitHub CLI or API to check the requested issue, its approved scope, assignees, relevant parent, dependencies and active PRs. If blocked or already claimed by someone else, report the conflict and wait for direction.
+- When implementation is authorized, confirm assignment and move the issue to In progress. Verify the assignee and native status after changes. Record progress and blockers on the issue. Stop on conflicts or partial updates.
 
 ### Specifying changes
 
 - Search existing issues and PRs before creating anything. Draft locally unless authorized to publish. Keep proposals in Backlog. Describe current and target behavior, scope, exclusions and dependencies.
 - Before slicing, walk through each affected journey from entry point to outcome, including screens, automatic actions, existing accounts and data, failures and recovery. Group consequential questions for the maintainer. Record confirmed decisions as observable acceptance criteria and keep proposals separate.
 - For every new or changed domain or data type, record whether MCP should expose it and why. Keep specifications client-neutral. Define readable fields, schemas, consent, authorization and tests for approved exposure. Link deferred work.
-- Include verification, documentation impact and separate operator gates. Keep small changes in one issue. For larger work, propose vertical slices mapped to criteria. Obtain approval before creating native sub-issues and dependencies. Record maintainer approval of criteria and rank before moving executable work to Todo.
+- Include verification, documentation impact and separate operator gates. Keep small changes in one issue. For larger work, propose vertical slices mapped to criteria. Obtain approval before creating native sub-issues and dependencies. Record the agreed technical decisions and maintainer approval of the specification and acceptance criteria before moving the issue to Todo.
 
 ### Implementing changes
 

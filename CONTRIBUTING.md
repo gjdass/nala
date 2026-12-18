@@ -1,6 +1,8 @@
 # Contributing to Nala
 
-We encourage using Codex. Nala is set up so an agent can independently find eligible work, prepare a plan and carry an approved change through verification and review. Maintainers decide scope, priority and acceptance criteria. You can also contribute entirely through GitHub and your editor. Start with the [handbook](docs/README.md) for current behavior and the [issue queue](https://github.com/gjdass/nala/issues). Use synthetic examples, including in screenshots and logs. Keep personal identifiers, family records, credentials and private addresses out of public submissions. [Report vulnerabilities privately](SECURITY.md).
+Use [GitHub Issues](https://github.com/gjdass/nala/issues) to share ideas, agree on technical decisions and track progress. The maintainer chooses what to implement and when. You can work with Codex or use GitHub and your editor. Start with the [handbook](docs/README.md) for current behavior.
+
+Use synthetic examples, including in screenshots and logs. Keep personal identifiers, family records, credentials and private addresses out of public submissions. [Report vulnerabilities privately](SECURITY.md).
 
 ## Propose a change
 
@@ -10,27 +12,23 @@ The maintainer triages submissions into Backlog and assigns a native type and a 
 
 Small changes can stay in one issue. Break larger changes into approved vertical sub-issues covering the necessary layers. Link blockers with GitHub dependencies. Use a checkbox for each observable acceptance criterion.
 
-## Issue queue
+## Issue lifecycle
 
-[GitHub Issues](https://github.com/gjdass/nala/issues) is the only queue. Use the native issue status, the native type and one domain label such as `domain: Logging`. Use the assignee to show who owns the work.
+Record the agreed behavior, technical decisions and acceptance criteria on the issue. Use its native status to show progress.
 
 | Status | When to use it |
 | --- | --- |
-| Backlog | New proposals, unresolved decisions and work awaiting approval or ranking. |
-| Todo | The maintainer has approved the criteria and rank for execution. Record that decision on the issue. |
-| In progress | Someone has claimed the work or is addressing review feedback. |
-| In review | The contributor has handed off the PR for review, including a draft ready for maintainer feedback. |
+| Backlog | An idea, a problem or a proposal with open questions. |
+| Todo | The maintainer has approved the specification and acceptance criteria. |
+| In progress | The maintainer has asked someone to implement the issue or address feedback. |
+| In review | The contributor has handed off the PR for review. |
 | Done | The change has been verified on `master` and the issue closed as completed. |
 
-For approved executable issues, use exactly one priority label (`P0` highest through `P3` lowest) and a separate plain line at the top of the issue body such as `Order: 12`. Only the maintainer sets or changes rank. Unranked proposals can stay in Backlog. Historical work can retain partial ranks.
+## Start implementation
 
-GitHub can change status on assignment or PR activity. Check the resulting status after each transition. Assignment and Todo alone do not establish approval. Report conflicting updates or missing permissions to the maintainer. When reopening, explain what remains and return to Backlog for reassessment.
+If you want to contribute, comment on the issue and wait for maintainer confirmation. Check the assignee, blockers and existing PRs before starting. Record who is working on it, move it to In progress and work on a branch from current `master`. Post decisions and blockers on the issue.
 
-## Claim one issue
-
-Look for good first issue or help wanted labels. Check all pages of issues, claims, dependencies and open PRs first. Exclude blocked issues and competing PRs. Resume your own active work where appropriate. Otherwise choose an unassigned, approved Todo issue with no unresolved blockers. Choose a child when a parent has slices. Dependencies take precedence. Sort eligible issues by priority, then increasing numeric Order, then lower issue number. For example, within P1, Order 2 precedes Order 10. Ask the maintainer about missing ranks or proposed changes in scope or order.
-
-Comment on the issue to request assignment. Wait for confirmation before starting. The maintainer or authorized contributor assigns the issue and moves it to In progress. Post blockers, progress and decisions there. Work on a branch from current `master` in your fork or the repository.
+GitHub can change status on assignment or PR activity. Verify the status after each transition. When reopening, explain what remains and return to Backlog for reassessment.
 
 ## Submit for review
 
@@ -40,6 +38,6 @@ Comment on the issue to request assignment. Wait for confirmation before startin
 
 ## Optional agent assistance
 
-Ask Codex in plain language. For example, “Help me specify this feature,” “Which issue is ready next?” or “Plan the implementation of issue #N.” The [agent instructions](AGENTS.md#development-workflow) explain when Codex needs approval to proceed.
+Ask Codex to help refine an idea or write a specification. When you want implementation to begin, name the issue explicitly. Moving an issue to Todo does not start work. The [agent instructions](AGENTS.md#development-workflow) explain when Codex needs approval to proceed.
 
-Agents must verify issue status, approval and rank, obtain plan approval and run only relevant isolated unit tests. No other tests or infrastructure without a separate explicit request for the specific work. Review CI triggers before publishing. The repository PR workflow includes Docker-backed tests. Documentation-only migration commits use `[skip ci]`.
+Agents must verify issue status and approval, obtain plan approval and run only relevant isolated unit tests. No other tests or infrastructure without a separate explicit request for the specific work. Review CI triggers before publishing. The repository PR workflow includes Docker-backed tests. Documentation-only migration commits use `[skip ci]`.

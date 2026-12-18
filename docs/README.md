@@ -1,6 +1,6 @@
 # Nala handbook
 
-Use the page for the behavior you are changing. Current contracts live here. [Issues](https://github.com/gjdass/nala/issues) hold proposals, decisions and the [work queue](../CONTRIBUTING.md#issue-queue).
+Use the page for the behavior you are changing. Current contracts live here. [Issues](https://github.com/gjdass/nala/issues) hold proposals, decisions and [implementation progress](../CONTRIBUTING.md#issue-lifecycle).
 
 | Question | Start here |
 | --- | --- |

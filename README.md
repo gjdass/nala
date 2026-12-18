@@ -4,7 +4,7 @@
 
 A self-hosted baby tracker for caregivers. Log activities, review history and explore trends in an installable web app.
 
-[Handbook](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Issue queue](https://github.com/gjdass/nala/issues) · [Private security reports](SECURITY.md)
+[Handbook](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Issues](https://github.com/gjdass/nala/issues) · [Private security reports](SECURITY.md)
 
 ## Deploy with Docker Compose
 
