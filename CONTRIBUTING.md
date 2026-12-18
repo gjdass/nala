@@ -24,6 +24,6 @@ Comment on the issue to request assignment. Wait for confirmation before startin
 
 ## Optional agent assistance
 
-Use [the repository skills](AGENTS.md#issues-and-codex-skills) in Codex. Ask `$spec` to develop a proposal, `$next` to identify eligible work or `$slice` to deliver one approved issue.
+Ask Codex in plain language. For example, “Help me specify this feature,” “Which issue is ready next?” or “Plan the implementation of issue #N.” The [agent instructions](AGENTS.md#development-workflow) explain when Codex needs approval to proceed.
 
 Agents must verify project status, obtain plan approval and run only relevant isolated unit tests. No other tests or infrastructure without a separate explicit request for the specific work. Review CI triggers before publishing. The repository PR workflow includes Docker-backed tests. Documentation-only migration commits use `[skip ci]`.
