@@ -4,7 +4,7 @@ The maintainer approved this mapping for [migration #25](https://github.com/gjda
 
 | Original | Disposition |
 | --- | --- |
-| 00-overview.md | [Handbook](README.md) replaces the global feature list. Project ordering supersedes file numbers. Unbuilt ideas below. |
+| 00-overview.md | [Handbook](README.md) replaces the global feature list. The [issue queue](../CONTRIBUTING.md#issue-queue) determines execution order. Unbuilt ideas below. |
 | 01-project-skeleton.md | [Application](architecture/application.md), layer instructions and [deployment](../README.md#deploy-with-docker-compose). Historical build steps superseded. |
 | 02-auth.md | [Accounts](product/accounts.md) and [session boundary](architecture/application.md). Local passwords remain. |
 | 03-family-baby.md | [Membership and invitations](product/accounts.md). Existing accounts can accept either invitation kind. Instance role gives no family access. |
