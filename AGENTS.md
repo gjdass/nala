@@ -45,6 +45,7 @@ Use the [handbook](docs/README.md) for current behavior, [issues](https://github
 
 ### Implementing changes
 
+- Every PR must target `master` directly. Never stack PRs. Wait for prerequisite PRs to merge and verify their changes on `origin/master` before starting dependent work.
 - Start from a clean topic branch based on current `master` or resume the existing branch. Preserve unrelated work. Present a read-only plan covering criteria, tests, affected layers, reuse, schema and backup impact, dependencies, MCP and release gates. Wait for explicit plan approval before editing.
 - For features and fixes, write a meaningful unit test and confirm the expected failure. Implement the minimum change, run targeted unit tests and refactor. Decide routine technical details only. Pause for material decisions or changes in scope and update the issue with the agreed behavior before proceeding.
 - Reconcile current documentation in the same PR. Replace contradictory guidance and link the canonical contract.
@@ -59,9 +60,9 @@ Use the [handbook](docs/README.md) for current behavior, [issues](https://github
 
 ### Completion
 
-Commit on the topic branch. With publication authority, check CI triggers before pushing and opening or updating a draft PR. Avoid unauthorized infrastructure runs. Use `[skip ci]` for documentation-only migration commits. Link the PR and executable issue, reference the parent, record checks and outstanding gates, and verify Review status. Otherwise report the local handoff. Stop after one slice.
+Commit on the topic branch. With publication authority, check CI triggers before pushing and opening or updating a draft PR. Avoid unauthorized infrastructure runs. Use `[skip ci]` for documentation-only migration commits. Before handing off, verify the PR base on GitHub is `master`. Link the PR and executable issue, reference the parent, record checks and outstanding gates, and verify Review status. Otherwise report the local handoff. Stop after one slice.
 
-Close and mark Done only after verified integration or explicitly approved completion. Check all children before resolving a parent. Archive approved cancellations and duplicates with the reason and any canonical link.
+After merge, fetch `origin/master` and verify the intended changes are present there before closing the issue or marking it Done. Any other disposition requires explicit maintainer approval. Check all children before resolving a parent. Archive approved cancellations and duplicates with the reason and any canonical link.
 
 ### Release qualification
 
