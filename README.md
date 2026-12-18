@@ -76,7 +76,7 @@ If you suspect takeover, choose **Revoke compromised link**. This also revokes t
 
 For a routine rollback, set `NALA_AUTHENTIK_ENABLED=false`, recreate the API container, and restart the `web` container. This disables starts, callbacks, and Authentik recovery actions, and clears pending link attempts and replacement approvals. Preserve the database and `nala-keys` volume. Confirmed links, passwords, existing Nala sessions, and Nala's MCP issuer and grants remain available. Backups include confirmed and retired links and exclude pending attempts and replacement approvals. If you need to restore the previous app binary, disable Authentik first, keep the upgraded database schema and keys, and recreate both application containers from the previous build.
 
-### ChatGPT and Claude integrations
+### MCP integrations
 
 Nala issues tokens through OpenIddict even when the Authentik pilot is enabled. See [delegated read access](docs/architecture/mcp.md) for consent, revocation and tool limits.
 

@@ -1,8 +1,8 @@
 # Delegated read access
 
-Nala hosts Streamable HTTP at `/api/mcp`. Nala's OpenIddict issuer uses the [configured HTTPS origin](../../README.md#chatgpt-and-claude-integrations). Authentik app sign-in does not change the issuer. Protected resource discovery at `/.well-known/oauth-protected-resource/api/mcp` leads to authorization server discovery, `/api/oauth/authorize` and `/api/oauth/token`.
+Nala hosts Streamable HTTP at `/api/mcp`. Nala's OpenIddict issuer uses the [configured HTTPS origin](../../README.md#mcp-integrations). Authentik app sign-in does not change the issuer. Protected resource discovery at `/.well-known/oauth-protected-resource/api/mcp` leads to authorization server discovery, `/api/oauth/authorize` and `/api/oauth/token`.
 
-Allow only registered ChatGPT and Claude identities and exact callbacks. Use authorization code with S256 PKCE. Consent shows the account, client and family. Bind approval to the current session and password-derived credential stamp with antiforgery protection. A caregiver grants one client access to all current and future babies of one family. Each additional family requires explicit consent.
+Accept only allowlisted MCP client IDs with their exact registered callback URLs. Use authorization code with S256 PKCE. Consent shows the account, client and family. Bind approval to the current session and password-derived credential stamp with antiforgery protection. A caregiver grants one client access to all current and future babies of one family. Each additional family requires explicit consent.
 
 Require a valid bearer token for the exact MCP resource, `mcp:read`, an active user/client/family grant and current domain access for lists and direct reads. Browser cookies alone cannot call tools. MCP tokens confer no REST, write or administrative access. Encrypted access tokens last five minutes. Refresh tokens rotate without a fixed expiry. Reuse revokes the connection.
 

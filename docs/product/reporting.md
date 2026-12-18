@@ -8,4 +8,4 @@ Trends is read-only. Choose Feed, Sleep, Diaper, Pump or Growth and navigate per
 - Sleep night minutes fall between 19:00 and 07:00 local time. A dry diaper still supplies a day of data. Pump volumes distinguish missing measurements from zero.
 - Growth charts include birth measurements and dated observations. Milestones appear on the weight chart. Optional WHO bands are on by default for supported ages through day 1826 with a known reference sex and data in range. Age is days since birth. Unspecified sex leaves the measurements visible without bands. The app supplies reference context without interpreting a child's results.
 
-The [web layer](../../web/CLAUDE.md#pwa) owns the static WHO reference. [External reads](../architecture/mcp.md) return observations without those bands.
+The [web layer](../../web/AGENTS.md#pwa) owns the static WHO reference. [External reads](../architecture/mcp.md) return observations without those bands.
