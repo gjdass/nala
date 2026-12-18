@@ -1,7 +1,7 @@
 ---
 name: Feature proposal
 about: Describe a caregiver or operator need
-labels: enhancement
+type: Feature
 ---
 
 Use synthetic examples only. Omit real people, family records, secrets and private addresses.
