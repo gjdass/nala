@@ -1,10 +1,9 @@
 ---
 name: next
 description: Verify the Nala development queue and select or resume one issue
-disable-model-invocation: true
 ---
 
-Follow the [shared instructions](../../../CLAUDE.md). Use GitHub CLI against gjdass/nala. Selection alone is read-only. Claim only when asked to take work.
+Follow the [shared instructions](../../../AGENTS.md). Use GitHub CLI against gjdass/nala. Selection alone is read-only. Claim only when asked to take work.
 
 ## Verify the queue
 

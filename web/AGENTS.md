@@ -2,7 +2,7 @@
 
 ## Commands
 
-Run from `web/` (Node 24, npm). Follow the [unit-only testing rule](../CLAUDE.md#implementation-verification).
+Run from `web/` (Node 24, npm). Follow the [unit-only testing rule](../AGENTS.md#implementation-verification).
 
 | What | Command |
 |---|---|
@@ -29,7 +29,7 @@ Run from `web/` (Node 24, npm). Follow the [unit-only testing rule](../CLAUDE.md
 
 - Prefer an existing shared component over new markup. If one is almost right, extend it (inputs, content projection) instead of forking it.
 - Keep components small: presentational components take inputs and emit outputs, and data fetching lives in services.
-- Test new or changed component and service behavior with the existing Angular/Vitest setup, following the [shared development workflow](../CLAUDE.md#development-workflow). For targeted runs, use `npm test -- --watch=false <path>`.
+- Test new or changed component and service behavior with the existing Angular/Vitest setup, following the [shared development workflow](../AGENTS.md#development-workflow). For targeted runs, use `npm test -- --watch=false <path>`.
 
 ## Design and theming
 

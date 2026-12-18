@@ -12,4 +12,4 @@ Linking requires a short-lived one-use intent bound to the initiating session, f
 
 ## Maintenance
 
-Use the [API](../../api/CLAUDE.md) and [web](../../web/CLAUDE.md) conventions for layer details. Follow the [operator guide](../../README.md#backup-and-restore) for data backups. The database and protected key volume have separate lifecycles. Preserve both and the origin across upgrades. Keep callback URLs, tokens, cookies, request bodies and family data out of logs.
+Use the [API](../../api/AGENTS.md) and [web](../../web/AGENTS.md) conventions for layer details. Follow the [operator guide](../../README.md#backup-and-restore) for data backups. The database and protected key volume have separate lifecycles. Preserve both and the origin across upgrades. Keep callback URLs, tokens, cookies, request bodies and family data out of logs.

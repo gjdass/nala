@@ -2,7 +2,7 @@
 
 ## Commands
 
-Run from `api/`. Follow the [unit-only testing rule](../CLAUDE.md#implementation-verification).
+Run from `api/`. Follow the [unit-only testing rule](../AGENTS.md#implementation-verification).
 
 | What | Command |
 |---|---|
