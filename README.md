@@ -2,7 +2,9 @@
 
 [![CI](https://github.com/gjdass/nala/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/gjdass/nala/actions/workflows/ci.yml)
 
-Open source baby life tracker PWA for parents you can run easily with docker
+A self-hosted baby tracker for caregivers. Log activities, review history and explore trends in an installable web app.
+
+[Handbook](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Development project](https://github.com/users/gjdass/projects/1) · [Private security reports](SECURITY.md)
 
 ## Deploy with Docker Compose
 
@@ -23,7 +25,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open `http://<host>:8080`. The API applies database migrations itself at startup.
+For local setup open `http://localhost:8080`. For remote access configure [HTTPS](#https) first. The API applies database migrations itself at startup.
 
 | Variable | Purpose |
 |---|---|
@@ -32,7 +34,7 @@ Open `http://<host>:8080`. The API applies database migrations itself at startup
 
 ### Password reset by email (optional)
 
-Without email, a user who forgot their password asks the admin, who generates a reset link from the settings. To let users reset it themselves ("Forgot password" on the login screen), set these in `.env`:
+SMTP also enables sending [invitations](docs/product/accounts.md#joining) by email. Without email, a user who forgot their password asks the admin, who generates a reset link from the settings. To let users reset it themselves ("Forgot password" on the login screen), set these in `.env`:
 
 | Variable | Purpose |
 |---|---|
@@ -53,7 +55,7 @@ Logging in needs HTTPS too: the session cookie is `Secure`, so over plain HTTP t
 
 ### Authentik sign-in pilot
 
-See [Spec 18](docs/specs/18-authentik-sign-in.md) for the app sign-in and recovery design.
+This optional pilot supports [existing Nala accounts](docs/product/accounts.md#signing-in-and-recovering-access). Review the [identity and session boundaries](docs/architecture/application.md#optional-external-identity) before enabling it.
 
 On an isolated HTTPS staging instance, use a confidential Authentik OIDC client with the provider-specific issuer and a subject based on a stable internal identifier. Register both exact redirect URIs, using the canonical `NALA_PUBLIC_URL` origin without a trailing slash:
 
@@ -74,7 +76,9 @@ If you suspect takeover, choose **Revoke compromised link**. This also revokes t
 
 For a routine rollback, set `NALA_AUTHENTIK_ENABLED=false`, recreate the API container, and restart the `web` container. This disables starts, callbacks, and Authentik recovery actions, and clears pending link attempts and replacement approvals. Preserve the database and `nala-keys` volume. Confirmed links, passwords, existing Nala sessions, and Nala's MCP issuer and grants remain available. Backups include confirmed and retired links and exclude pending attempts and replacement approvals. If you need to restore the previous app binary, disable Authentik first, keep the upgraded database schema and keys, and recreate both application containers from the previous build.
 
-### ChatGPT and Claude integrations
+### MCP integrations
+
+Nala issues tokens through OpenIddict even when the Authentik pilot is enabled. See [delegated read access](docs/architecture/mcp.md) for consent, revocation and tool limits.
 
 Set `NALA_PUBLIC_URL` to the public HTTPS origin, for example `https://nala.example.com`. Integrations are enabled by default with this configuration. The connector URL is the same origin with `/api/mcp` appended. Each caregiver approves a family in Nala and can revoke the connection in Settings. Set `NALA_MCP_ENABLED=false` to disable integrations.
 
@@ -108,9 +112,11 @@ To restore, start Nala on an empty database (a new host, or after `docker compos
 scripts/db-restore.sh backups/nala-20261014T120000Z.sql.gz
 ```
 
-The restore refuses to run if the database already holds data, or if it is on another app version than the backup (restore with the version the backup was made with, then update). It is all-or-nothing: on any error nothing is written.
+The restore refuses to run if the database already holds data, or if it is at a different database migration than the backup (restore with the version the backup was made with, then update). It is all-or-nothing: on any error nothing is written.
 
 ### Checks
+
+These are optional operator checks. Agents require a separate explicit request for each specific activity.
 
 ```sh
 node --test "tests/**/*.test.mjs"   # compose and Dockerfile checks (needs Docker and Node)
