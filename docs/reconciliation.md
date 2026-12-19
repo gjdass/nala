@@ -4,7 +4,7 @@ The maintainer approved this mapping for [migration #25](https://github.com/gjda
 
 | Original | Disposition |
 | --- | --- |
-| 00-overview.md | [Handbook](README.md) replaces the global feature list. Project ordering supersedes file numbers. Unbuilt ideas below. |
+| 00-overview.md | [Handbook](README.md) replaces the global feature list. Unbuilt ideas below. |
 | 01-project-skeleton.md | [Application](architecture/application.md), layer instructions and [deployment](../README.md#deploy-with-docker-compose). Historical build steps superseded. |
 | 02-auth.md | [Accounts](product/accounts.md) and [session boundary](architecture/application.md). Local passwords remain. |
 | 03-family-baby.md | [Membership and invitations](product/accounts.md). Existing accounts can accept either invitation kind. Instance role gives no family access. |
@@ -25,7 +25,7 @@ The maintainer approved this mapping for [migration #25](https://github.com/gjda
 
 - [#5](https://github.com/gjdass/nala/issues/5) describes current [single-timer restart behavior](../api/Nala.Core/Entries/EntryTimer.cs). Decide whether to preserve the original start or resume the edited elapsed time. Specify stopped Sleep and Pump examples, running edits and queued restarts before any change. Keep per-side feeds independent.
 - [#9](https://github.com/gjdass/nala/issues/9) was closed as completed by the maintainer. Growth Trends includes WHO bands and the toggle (`13cc6e2`, `691b6e8`). No replacement issue.
-- Overview ideas 13–16 have no standalone specs. Review [sleep pattern](https://github.com/gjdass/nala/issues/33), [foods tried](https://github.com/gjdass/nala/issues/34), [admin handover](https://github.com/gjdass/nala/issues/35) and [corrected age](https://github.com/gjdass/nala/issues/36) before slicing. No priority inferred.
+- Overview ideas 13–16 have no standalone specs. Review [sleep pattern](https://github.com/gjdass/nala/issues/33), [foods tried](https://github.com/gjdass/nala/issues/34), [admin handover](https://github.com/gjdass/nala/issues/35) and [corrected age](https://github.com/gjdass/nala/issues/36) before slicing.
 - [#37](https://github.com/gjdass/nala/issues/37) retains compatibility, revocation and rollback gates. Deployed provider support and live clients are unverified. Keep password retirement and sole-admin replacement outside the pilot pending independent recovery decisions. Wider rollout still needs the operator checks in the pilot guide.
 
 The review against `364620b` used [registration cases](../api/Nala.Tests/Api/RegisterEndpointTests.cs), [grant lifecycle cases](../api/Nala.Tests/Api/McpGrantLifecycleTests.cs), [pilot settings](../api/Nala.Api/Auth/AuthentikOptions.cs) and [MCP configuration](../api/Nala.Api/Integrations/McpOptions.cs). The earlier implementation checklists are complete through 12 and 17. This review does not establish deployment readiness.

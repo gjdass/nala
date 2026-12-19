@@ -13,5 +13,6 @@ Include version and relevant environment.
 ## Observed behavior and impact
 
 ## Expected result and regression criteria
+- [ ] Describe the observable result that confirms the fix.
 
 ## Open questions, dependencies and affected documentation

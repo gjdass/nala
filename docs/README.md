@@ -1,6 +1,6 @@
 # Nala handbook
 
-Use the page for the behavior you are changing. Current contracts live here. [Issues](https://github.com/gjdass/nala/issues) describe proposed changes and the [development project](https://github.com/users/gjdass/projects/1) orders work.
+Use the page for the behavior you are changing. Current contracts live here. [Issues](https://github.com/gjdass/nala/issues) hold proposals, decisions and [implementation progress](../CONTRIBUTING.md#issue-lifecycle).
 
 | Question | Start here |
 | --- | --- |
