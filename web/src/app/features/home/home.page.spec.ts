@@ -274,13 +274,16 @@ describe('HomePage', () => {
       expect(cards()).toEqual(['diaper', 'feed']);
     });
 
-    it('follows a change of the preferences', async () => {
+    it('loads a newly visible card in the updated order', async () => {
+      const loadSleep = vi.spyOn(registered.find((section) => section.key === 'sleep')!, 'loadCard');
       preferences.set(saved);
       await fixture.whenStable();
-      preferences.set([...saved].reverse());
+      expect(loadSleep).not.toHaveBeenCalled();
+      preferences.set([...saved].reverse().map((section) => ({ ...section, visible: true })));
       await fixture.whenStable();
 
-      expect(cards()).toEqual(['feed', 'diaper']);
+      expect(loadSleep).toHaveBeenCalledOnce();
+      expect(cards()).toEqual(['feed', 'sleep', 'diaper']);
     });
 
     it('shows the selected baby in the top bar, without a switcher', () => {

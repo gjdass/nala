@@ -128,7 +128,7 @@ export class GrowthCardComponent {
     this.entriesRequest?.unsubscribe();
     this.latestRequest?.unsubscribe();
     this.entriesRequest = loadRecentEntries(
-      (cursor) => this.growthEntries.page(babyId, cursor),
+      (cursor, limit) => this.growthEntries.page(babyId, cursor, limit),
       (growthEntry) => localDate(growthEntry.date).toISOString(),
       new Date(),
     ).subscribe({ next: (entries) => this.entries.set(entries) });

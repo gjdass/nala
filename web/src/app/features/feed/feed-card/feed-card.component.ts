@@ -127,7 +127,7 @@ export class FeedCardComponent {
   private load(babyId: string): void {
     this.request?.unsubscribe();
     this.request = loadRecentEntries(
-      (cursor) => this.feeds.page(babyId, cursor),
+      (cursor, limit) => this.feeds.page(babyId, cursor, limit),
       (feed) => feed.startTime,
       new Date(),
     ).subscribe({ next: (entries) => this.loaded.set(entries) });

@@ -109,7 +109,7 @@ export class HealthCardComponent {
   private load(babyId: string): void {
     this.request?.unsubscribe();
     this.request = loadRecentEntries(
-      (cursor) => this.healthEntries.page(babyId, cursor),
+      (cursor, limit) => this.healthEntries.page(babyId, cursor, limit),
       (healthEntry) => healthEntry.time,
       new Date(),
     ).subscribe({ next: (entries) => this.entries.set(entries) });

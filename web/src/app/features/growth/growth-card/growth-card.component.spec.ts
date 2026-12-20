@@ -89,7 +89,7 @@ describe('GrowthCardComponent', () => {
   });
 
   it('loads the entries page by page and the latest values of the selected baby', () => {
-    expect(growthEntries.page).toHaveBeenCalledWith('b1', null);
+    expect(growthEntries.page).toHaveBeenCalledWith('b1', null, 10);
     expect(growthEntries.latest).toHaveBeenCalledWith('b1');
   });
 
@@ -248,7 +248,7 @@ describe('GrowthCardComponent', () => {
     selected.set(baby('b2'));
     await fixture.whenStable();
 
-    expect(growthEntries.page).toHaveBeenLastCalledWith('b2', null);
+    expect(growthEntries.page).toHaveBeenLastCalledWith('b2', null, 10);
     expect(growthEntries.latest).toHaveBeenLastCalledWith('b2');
   });
 });

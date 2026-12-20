@@ -2,6 +2,8 @@
 
 Home shows the selected baby's cards in the caregiver's chosen order and visibility. Add from a card, choose a kind when prompted, and save in a sheet or wide-screen dialog. Open a recent entry to edit or delete. All activities opens [History](reporting.md) filtered to that section. The app supports English and French, metric units and light and dark themes.
 
+Each card shows the three newest entries, or all entries if there are fewer. Show more includes every entry from the last 24 hours, including the exact cutoff. Growth dates count from local midnight. Show more and Show less use entries already loaded and appear only when there are extra rows. This device remembers the choice for each section.
+
 | Section | What the caregiver records |
 | --- | --- |
 | Feed | Bottle milk type and ml, solids with food and optional meal and reaction, or a breastfeed. Two independent side-by-side timers accumulate segments. Starting one side stops the other. |

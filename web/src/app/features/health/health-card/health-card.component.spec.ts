@@ -79,7 +79,7 @@ describe('HealthCardComponent', () => {
   });
 
   it('loads the doses of the selected baby page by page', () => {
-    expect(healthEntries.page).toHaveBeenCalledWith('b1', null);
+    expect(healthEntries.page).toHaveBeenCalledWith('b1', null, 10);
   });
 
   it('shows the empty state without any entry', async () => {
@@ -228,6 +228,6 @@ describe('HealthCardComponent', () => {
     selected.set(baby('b2'));
     await fixture.whenStable();
 
-    expect(healthEntries.page).toHaveBeenLastCalledWith('b2', null);
+    expect(healthEntries.page).toHaveBeenLastCalledWith('b2', null, 10);
   });
 });

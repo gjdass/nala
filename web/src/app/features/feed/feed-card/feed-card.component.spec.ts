@@ -59,7 +59,7 @@ describe('FeedCardComponent', () => {
     states.at(-1)!.next(state);
     await fixture.whenStable();
   };
-  const expand = async () => {
+  const toggle = async () => {
     find('section-toggle')!.click();
     await fixture.whenStable();
   };
@@ -116,7 +116,7 @@ describe('FeedCardComponent', () => {
   });
 
   it('loads the feeds of the selected baby page by page', () => {
-    expect(feeds.page).toHaveBeenCalledWith('b1', null);
+    expect(feeds.page).toHaveBeenCalledWith('b1', null, 10);
   });
 
   describe('recent feeds', () => {
@@ -133,7 +133,7 @@ describe('FeedCardComponent', () => {
       await respond(bottles([1, 2, 3, 4, 5, 25]));
 
       expect(summaries()).toHaveLength(3);
-      await expand();
+      await toggle();
       expect(summaries()).toEqual([1, 2, 3, 4, 5].map((n) => `Formula · ${n} ml`));
     });
 
@@ -141,11 +141,14 @@ describe('FeedCardComponent', () => {
       pages.at(-1)!.next({ entries: bottles([1, 2, 3, 4]), next: 'c2' });
       await fixture.whenStable();
 
-      expect(feeds.page).toHaveBeenLastCalledWith('b1', 'c2');
+      expect(feeds.page).toHaveBeenLastCalledWith('b1', 'c2', 10);
       await respond(bottles([5, 30], 4));
-      await expand();
+      await toggle();
 
       expect(summaries()).toHaveLength(5);
+      await toggle();
+      expect(summaries()).toHaveLength(3);
+      expect(feeds.page).toHaveBeenCalledTimes(2);
     });
 
     it('hides show more when the last 24 hours hold no more than 3 feeds', async () => {
@@ -236,13 +239,18 @@ describe('FeedCardComponent', () => {
     expect(host().textContent).toBe(shown);
   });
 
-  it('reloads for the baby switched to', async () => {
-    await respond([aBottle()]);
+  it('ignores a pending continuation after switching babies', async () => {
+    pages[0].next({ entries: [aBottle({ startTime: minutesAgo(1) })], next: 'c2' });
+    const continuation = pages[1];
 
     selected.set(baby('b2'));
     await fixture.whenStable();
 
-    expect(feeds.page).toHaveBeenLastCalledWith('b2', null);
+    expect(feeds.page).toHaveBeenLastCalledWith('b2', null, 10);
+    await respond([]);
+    continuation.next({ entries: [aBottle()], next: null });
+    await fixture.whenStable();
+    expect(find('entry-summary')).toBeNull();
   });
 
   it('shows the side the latest saved breastfeed ended on, labelled last side', async () => {
