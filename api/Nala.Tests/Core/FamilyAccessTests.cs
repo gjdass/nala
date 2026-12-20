@@ -1,5 +1,9 @@
 using Nala.Core.Babies;
+using Nala.Core.Entries;
 using Nala.Core.Families;
+using Nala.Core.Feeds;
+using Nala.Core.Pumps;
+using Nala.Core.Sleeps;
 using Nala.Core.Users;
 using Nala.Tests.Support;
 
@@ -97,6 +101,9 @@ public class FamilyAccessTests
         Assert.That(await _access.ReachesBabyAsync(_ben, lea.Id), Is.True);
         Assert.That(await _access.ReachesBabyAsync(_ben, max.Id), Is.False);
         Assert.That(await _access.ReachesBabyAsync(_ben, Guid.NewGuid()), Is.False);
+
+        await _families.RemoveMemberAsync(_martins.Id, _ben.Id, Now);
+        Assert.That(await _access.ReachesBabyAsync(_ben, lea.Id), Is.False);
     }
 
     [Test]
@@ -108,5 +115,78 @@ public class FamilyAccessTests
 
         Assert.That(await _access.BabyIdsAsync(_anna), Is.EquivalentTo(new[] { lea.Id, tom.Id }));
         Assert.That(await _access.BabyIdsAsync(_ben), Is.EqualTo(new[] { lea.Id }));
+    }
+
+    [Test]
+    public async Task Live_poll_shares_one_lookup_across_timers_and_rechecks_membership()
+    {
+        var feeds = new FakeFeedRepository();
+        var sleeps = new FakeSleepRepository();
+        var pumps = new FakePumpRepository();
+        var clock = new FixedTimeProvider(Now);
+        var feedService = new FeedService(feeds, _access, clock);
+        var sleepService = new SleepService(sleeps, _access, clock);
+        var pumpService = new PumpService(pumps, _access, clock);
+        async Task StartTimers(User user, Baby baby, DateTimeOffset at)
+        {
+            feeds.Names[user.Id] = sleeps.Names[user.Id] = pumps.Names[user.Id] = user.DisplayName;
+            await feedService.StartSideAsync(user, Guid.NewGuid(), baby.Id, Guid.NewGuid(), "left", at);
+            await sleepService.StartAsync(user, Guid.NewGuid(), baby.Id, at);
+            await pumpService.StartAsync(user, Guid.NewGuid(), baby.Id, at);
+        }
+
+        var lea = AddBaby(_martins);
+        var second = _families.Seed("Grandparents", Now, _carl, _anna);
+        var tom = AddBaby(second);
+        await StartTimers(_anna, lea, Now);
+        await StartTimers(_carl, tom, Now.AddMinutes(-5));
+        await StartTimers(_carl, AddBaby(_others), Now);
+
+        var service = new LiveService(_access, feeds, sleeps, pumps);
+        var live = await service.ListAsync(_anna);
+        var expected = new[] { tom.Id, lea.Id };
+        Assert.That(live.Feeds.Select(e => e.Feed.BabyId), Is.EqualTo(expected));
+        Assert.That(live.Feeds.First().Feed.Segments, Has.Count.EqualTo(1));
+        Assert.That(live.Sleeps.Select(e => e.Sleep.BabyId), Is.EqualTo(expected));
+        Assert.That(live.Pumps.Select(e => e.Pump.BabyId), Is.EqualTo(expected));
+        Assert.That((_babies.IdReads, feeds.LiveReads, sleeps.LiveReads, pumps.LiveReads), Is.EqualTo((1, 1, 1, 1)));
+
+        await _families.RemoveMemberAsync(second.Id, _anna.Id, Now);
+        await feedService.StopSideAsync(_anna, live.Feeds.Last().Feed.Id, Now.AddMinutes(1));
+        await sleepService.StopAsync(_anna, live.Sleeps.Last().Sleep.Id, Now.AddMinutes(1));
+        await pumpService.StopAsync(_anna, live.Pumps.Last().Pump.Id, Now.AddMinutes(1));
+
+        var next = await service.ListAsync(_anna);
+        Assert.That(next.Feeds, Is.Empty);
+        Assert.That(next.Sleeps, Is.Empty);
+        Assert.That(next.Pumps, Is.Empty);
+    }
+
+    [Test]
+    public async Task Failed_lookup_reads_no_timers_and_the_next_poll_can_recover()
+    {
+        var feeds = new FakeFeedRepository();
+        var sleeps = new FakeSleepRepository();
+        var pumps = new FakePumpRepository();
+        var service = new LiveService(_access, feeds, sleeps, pumps);
+
+        var baby = AddBaby(_martins);
+        sleeps.Names[_anna.Id] = _anna.DisplayName;
+        var id = Guid.NewGuid();
+        await new SleepService(sleeps, _access, new FixedTimeProvider(Now)).StartAsync(_anna, id, baby.Id, Now);
+
+        _babies.FailIdLookup = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.ListAsync(_anna));
+        Assert.That((feeds.LiveReads, sleeps.LiveReads, pumps.LiveReads), Is.EqualTo((0, 0, 0)));
+
+        _babies.FailIdLookup = false;
+        var recovered = await service.ListAsync(_anna);
+        Assert.That(recovered.Sleeps.Single().Sleep.Id, Is.EqualTo(id));
+
+        var live = await service.ListAsync(_carl);
+        Assert.That(live.Feeds, Is.Empty);
+        Assert.That(live.Sleeps, Is.Empty);
+        Assert.That(live.Pumps, Is.Empty);
+        Assert.That((_babies.IdReads, feeds.LiveReads, sleeps.LiveReads, pumps.LiveReads), Is.EqualTo((3, 1, 1, 1)));
     }
 }

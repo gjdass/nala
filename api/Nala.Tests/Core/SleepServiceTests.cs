@@ -181,7 +181,10 @@ public class SleepServiceTests
             await CreateAsync(_anna, Sleep(startMinutesAgo: i * 100, endMinutesAgo: i * 100 - 30));
         }
 
+        var accessReads = _babies.AccessReads;
         var first = (ListSleepsResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2);
+        Assert.That(_babies.AccessReads - accessReads, Is.EqualTo(1));
+        Assert.That(_sleeps.ListReads, Is.EqualTo(1));
         var second = (ListSleepsResult.Page)await _service.ListAsync(_anna, _lea.Id, first.Next, 2);
         var last = (ListSleepsResult.Page)await _service.ListAsync(_anna, _lea.Id, second.Next, 2);
 
@@ -453,21 +456,6 @@ public class SleepServiceTests
     }
 
     [Test]
-    public async Task Live_sleeps_of_every_baby_are_listed_oldest_first()
-    {
-        var tom = new Baby { Id = Guid.NewGuid(), FamilyId = _lea.FamilyId, Name = "Tom", BirthDate = new DateOnly(2026, 9, 1), CreatedAt = Now };
-        _babies.Babies.Add(tom);
-        var recent = await StartLiveAsync(minutesAgo: 10);
-        var tomId = Guid.NewGuid();
-        await StartAsync(tomId, Now.AddMinutes(-50), baby: tom);
-        await CreateAsync(_anna, Sleep());
-
-        var live = await _service.ListLiveAsync(_anna);
-
-        Assert.That(live.Select(e => e.Sleep.Id), Is.EqualTo(new[] { tomId, recent.Id }));
-    }
-
-    [Test]
     public async Task Another_family_reaches_neither_the_baby_nor_its_sleeps()
     {
         var stopped = await CreateAsync(_anna, Sleep(notes: "ours"));
@@ -477,6 +465,7 @@ public class SleepServiceTests
 
         Assert.That(await _service.CreateAsync(_carl, Guid.NewGuid(), _lea.Id, Sleep()), Is.TypeOf<CreateSleepResult.BabyNotFound>());
         Assert.That(await _service.ListAsync(_carl, _lea.Id, null, null), Is.TypeOf<ListSleepsResult.BabyNotFound>());
+        Assert.That(_sleeps.ListReads, Is.Zero);
         Assert.That(await _service.StartAsync(_carl, Guid.NewGuid(), _lea.Id, Now), Is.TypeOf<SleepTimerResult.BabyNotFound>());
         Assert.That(await _service.GetAsync(_carl, id), Is.Null);
         Assert.That(await _service.UpdateAsync(_carl, id, Sleep(notes: "theirs")), Is.TypeOf<UpdateSleepResult.NotFound>());
@@ -492,17 +481,5 @@ public class SleepServiceTests
             Assert.That(_sleeps.Sleeps.Single(e => e.Id == id).EndTime, Is.Not.Null);
             Assert.That(_sleeps.Sleeps.Single(e => e.Id == liveId).EndTime, Is.Null);
         });
-    }
-
-    [Test]
-    public async Task Live_sleeps_are_only_those_of_the_callers_families()
-    {
-        var ours = Guid.NewGuid();
-        var theirs = Guid.NewGuid();
-        await _service.StartAsync(_anna, ours, _lea.Id, Now.AddMinutes(-5));
-        await _service.StartAsync(_carl, theirs, _max.Id, Now.AddMinutes(-3));
-
-        Assert.That((await _service.ListLiveAsync(_anna)).Select(e => e.Sleep.Id), Is.EqualTo(new[] { ours }));
-        Assert.That((await _service.ListLiveAsync(_carl)).Select(e => e.Sleep.Id), Is.EqualTo(new[] { theirs }));
     }
 }

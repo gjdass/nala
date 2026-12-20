@@ -4,6 +4,8 @@ Angular and the ASP.NET Core API share an origin through nginx. The production s
 
 The API maps DTOs and calls infrastructure-independent Core services. SQL implements repositories in PostgreSQL with EF migrations applied on startup. Each activity has its own storage and endpoints. Resolve entry → baby → family and check current membership in Core for every access, including direct ID lookups. Return 404 for unknown and inaccessible babies alike. [Family roles](../product/accounts.md) also apply to instance administrators. [MCP](mcp.md) adds delegated checks.
 
+For activity lists, check that the baby exists and the caller belongs to its family in one query before reading entries. Operations that need the tracked baby and the caller’s role still use `FamilyAccess.ForBabyAsync`. Each `GET /api/live` resolves the caller’s authorized baby IDs across all families once, then reads feeds, sleeps and pumps sequentially on the shared database context. Empty access returns three empty lists. The next poll checks membership again.
+
 ## Activity lists
 
 `GET /api/babies/{babyId}/{section}` accepts optional `from` (inclusive) and `to` (exclusive) query parameters. Either may be omitted. Omit both to list all accessible entries for that baby and section.

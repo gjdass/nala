@@ -159,10 +159,6 @@ public class SleepService(ISleepRepository sleeps, FamilyAccess access, TimeProv
     public Task<TimerResult<SleepEntry>> StopAsync(User actor, Guid id, DateTimeOffset? at, CancellationToken cancellationToken = default) =>
         _timer.StopAsync(actor, id, at, cancellationToken);
 
-    /// <summary>The live sleeps of the babies of the caller's families, oldest start first.</summary>
-    public Task<IReadOnlyList<SleepEntry>> ListLiveAsync(User user, CancellationToken cancellationToken = default) =>
-        _timer.ListLiveAsync(user, cancellationToken);
-
     /// <summary>Call only on validated input.</summary>
     private static void Apply(Sleep sleep, SleepInput input, User actor, DateTimeOffset now)
     {

@@ -30,8 +30,12 @@ public class FakeDiaperRepository : IDiaperRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<DiaperEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
-        Task.FromResult<IReadOnlyList<DiaperEntry>>(Diapers
+    public int ListReads { get; private set; }
+
+    public Task<IReadOnlyList<DiaperEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
+    {
+        ListReads++;
+        return Task.FromResult<IReadOnlyList<DiaperEntry>>(Diapers
             .Where(d => d.BabyId == babyId)
             .Where(d => (range?.From is null || d.Time >= range.From) && (range?.To is null || d.Time < range.To))
             .Where(d => after is null || d.Time < after.StartTime || (d.Time == after.StartTime && d.Id.CompareTo(after.Id) < 0))
@@ -40,6 +44,7 @@ public class FakeDiaperRepository : IDiaperRepository
             .Take(limit)
             .Select(ToEntry)
             .ToList());
+    }
 
     public Task<IReadOnlyList<Diaper>> ListInWindowAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null) =>
         Task.FromResult<IReadOnlyList<Diaper>>(Diapers.Where(d => d.BabyId == babyId && d.Time >= from && d.Time < to).Take(maxRows ?? int.MaxValue).ToList());

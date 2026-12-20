@@ -338,10 +338,6 @@ public class FeedService(IFeedRepository feeds, FamilyAccess access, TimeProvide
             await feeds.GetLastBreastSideAsync(babyId, cancellationToken)));
     }
 
-    /// <summary>The live breastfeeds of the babies of the caller's families, oldest start first.</summary>
-    public async Task<IReadOnlyList<FeedEntry>> ListInProgressBreastfeedsAsync(User user, CancellationToken cancellationToken = default) =>
-        await feeds.ListInProgressBreastfeedsAsync(await access.BabyIdsAsync(user, cancellationToken), cancellationToken);
-
     private async Task<Feed?> GetBreastfeedAsync(Guid id, CancellationToken cancellationToken) =>
         await feeds.GetAsync(id, cancellationToken) is { Kind: FeedKind.Breastfeed } feed ? feed : null;
 

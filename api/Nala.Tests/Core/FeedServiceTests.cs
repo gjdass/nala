@@ -242,7 +242,10 @@ public class FeedServiceTests
             await CreateAsync(_anna, Bottle(startTime: Now.AddHours(-i)));
         }
 
+        var accessReads = _babies.AccessReads;
         var first = (ListFeedsResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2);
+        Assert.That(_babies.AccessReads - accessReads, Is.EqualTo(1));
+        Assert.That(_feeds.ListReads, Is.EqualTo(1));
         var second = (ListFeedsResult.Page)await _service.ListAsync(_anna, _lea.Id, first.Next, 2);
         var last = (ListFeedsResult.Page)await _service.ListAsync(_anna, _lea.Id, second.Next, 2);
 
@@ -334,6 +337,7 @@ public class FeedServiceTests
 
         Assert.That(await _service.CreateAsync(_carl, Guid.NewGuid(), _lea.Id, Bottle()), Is.TypeOf<CreateFeedResult.BabyNotFound>());
         Assert.That(await _service.ListAsync(_carl, _lea.Id, null, null), Is.TypeOf<ListFeedsResult.BabyNotFound>());
+        Assert.That(_feeds.ListReads, Is.Zero);
         Assert.That(await _service.GetBottleDefaultsAsync(_carl, _lea.Id), Is.TypeOf<BottleDefaultsResult.BabyNotFound>());
         Assert.That(await _service.GetAsync(_carl, id), Is.Null);
         Assert.That(await _service.UpdateAsync(_carl, id, Bottle(notes: "theirs")), Is.TypeOf<UpdateFeedResult.NotFound>());

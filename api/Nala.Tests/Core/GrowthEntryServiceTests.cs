@@ -221,7 +221,10 @@ public class GrowthEntryServiceTests
         var latest = await CreateAsync(_anna, Measurement(day: 25));
         var oldest = await CreateAsync(_anna, Measurement(day: 2));
 
+        var accessReads = _babies.AccessReads;
         var first = (ListGrowthEntriesResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2);
+        Assert.That(_babies.AccessReads - accessReads, Is.EqualTo(1));
+        Assert.That(_growthEntries.ListReads, Is.EqualTo(1));
         var second = (ListGrowthEntriesResult.Page)await _service.ListAsync(_anna, _lea.Id, first.Next, 2);
 
         Assert.Multiple(() =>
@@ -388,6 +391,7 @@ public class GrowthEntryServiceTests
 
         Assert.That(await _service.CreateAsync(_carl, Guid.NewGuid(), _lea.Id, "measurement", Measurement()), Is.TypeOf<CreateGrowthEntryResult.BabyNotFound>());
         Assert.That(await _service.ListAsync(_carl, _lea.Id, null, null), Is.TypeOf<ListGrowthEntriesResult.BabyNotFound>());
+        Assert.That(_growthEntries.ListReads, Is.Zero);
         Assert.That(await _service.LatestAsync(_carl, _lea.Id), Is.TypeOf<LatestGrowthResult.BabyNotFound>());
         Assert.That(await _service.GetAsync(_carl, id), Is.Null);
         Assert.That(await _service.UpdateAsync(_carl, id, Measurement(notes: "theirs")), Is.TypeOf<UpdateGrowthEntryResult.NotFound>());

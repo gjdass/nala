@@ -214,7 +214,10 @@ public class DiaperServiceTests
             await CreateAsync(_anna, Diaper(minutesAgo: i * 100));
         }
 
+        var accessReads = _babies.AccessReads;
         var first = (ListDiapersResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2);
+        Assert.That(_babies.AccessReads - accessReads, Is.EqualTo(1));
+        Assert.That(_diapers.ListReads, Is.EqualTo(1));
         var second = (ListDiapersResult.Page)await _service.ListAsync(_anna, _lea.Id, first.Next, 2);
         var last = (ListDiapersResult.Page)await _service.ListAsync(_anna, _lea.Id, second.Next, 2);
 
@@ -263,6 +266,7 @@ public class DiaperServiceTests
 
         Assert.That(await _service.CreateAsync(_carl, Guid.NewGuid(), _lea.Id, Diaper()), Is.TypeOf<CreateDiaperResult.BabyNotFound>());
         Assert.That(await _service.ListAsync(_carl, _lea.Id, null, null), Is.TypeOf<ListDiapersResult.BabyNotFound>());
+        Assert.That(_diapers.ListReads, Is.Zero);
         Assert.That(await _service.GetAsync(_carl, id), Is.Null);
         Assert.That(await _service.UpdateAsync(_carl, id, Diaper(notes: "theirs")), Is.TypeOf<UpdateDiaperResult.NotFound>());
         Assert.That(await _service.DeleteAsync(_carl, id), Is.TypeOf<DeleteDiaperResult.NotFound>());
