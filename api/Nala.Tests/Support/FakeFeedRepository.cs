@@ -33,7 +33,7 @@ public class FakeFeedRepository : IFeedRepository
     public Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
         Task.FromResult<IReadOnlyList<FeedEntry>>(Feeds
             .Where(f => f.BabyId == babyId)
-            .Where(f => range is null || (f.StartTime >= range.From && f.StartTime < range.To))
+            .Where(f => (range?.From is null || f.StartTime >= range.From) && (range?.To is null || f.StartTime < range.To))
             .Where(f => after is null || f.StartTime < after.StartTime || (f.StartTime == after.StartTime && f.Id.CompareTo(after.Id) < 0))
             .OrderByDescending(f => f.StartTime)
             .ThenByDescending(f => f.Id)

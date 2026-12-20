@@ -21,9 +21,14 @@ describe('HealthHistorySource', () => {
 
   it('reads the baby pages from the section list, with the asked limit', () => {
     let loaded: unknown;
-    source.page('baby-1', 'c1', 50).subscribe((p) => (loaded = p));
+    const since = new Date(2026, 2, 29);
+    const until = new Date(2026, 2, 30);
+    source.page('baby-1', 'c1', 50, { since, until }).subscribe((p) => (loaded = p));
 
-    expect(service.page).toHaveBeenCalledWith('baby-1', 'c1', 50);
+    expect(service.page).toHaveBeenCalledWith('baby-1', 'c1', 50, {
+      from: since.toISOString(),
+      to: until.toISOString(),
+    });
     expect(loaded).toBe(page);
   });
 

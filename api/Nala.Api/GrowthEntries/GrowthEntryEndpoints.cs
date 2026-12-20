@@ -120,13 +120,20 @@ public static class GrowthEntryEndpoints
         await growthEntries.DeleteAsync(AuthEndpoints.CurrentUser(context)!, id, cancellationToken) is DeleteGrowthEntryResult.Deleted ? Results.NoContent() : GrowthEntryNotFound();
 
     private static async Task<IResult> ListAsync(
-        Guid babyId, string? cursor, int? limit, GrowthEntryService growthEntries, HttpContext context, CancellationToken cancellationToken) =>
-        await growthEntries.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken) switch
+        Guid babyId, string? cursor, int? limit, string? from, string? to,
+        GrowthEntryService growthEntries, HttpContext context, CancellationToken cancellationToken)
+    {
+        var (range, invalidField) = EntryRangeQuery.Dates(from, to);
+        if (invalidField is not null)
+            return AuthEndpoints.ValidationProblem(new Dictionary<string, string> { [invalidField] = "invalid" });
+
+        return await growthEntries.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken, range) switch
         {
             ListGrowthEntriesResult.Page page => Results.Ok(new GrowthEntryPageResponse(page.Entries.Select(ToResponse), page.Next)),
             ListGrowthEntriesResult.InvalidCursor => AuthEndpoints.ValidationProblem(new Dictionary<string, string> { ["cursor"] = "invalid" }),
             _ => BabyNotFound(),
         };
+    }
 
     /// <summary>Each measure from its most recent measurement, else from the birth fields (<c>birth: true</c>), else null.</summary>
     private static async Task<IResult> LatestAsync(Guid babyId, GrowthEntryService growthEntries, HttpContext context, CancellationToken cancellationToken) =>

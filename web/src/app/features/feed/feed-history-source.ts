@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Feed } from '../../core/feeds/feed.models';
 import { FeedService } from '../../core/feeds/feed.service';
-import { HistorySource } from '../../core/history/history-source.models';
+import { HistoryPeriod, HistorySource, timedRange } from '../../core/history/history-source.models';
 import { HistoryPage } from '../../core/sections/section.models';
 import { FeedEntryComponent } from './feed-entry/feed-entry.component';
 
@@ -12,8 +12,13 @@ export class FeedHistorySource implements HistorySource<Feed> {
   private readonly api = inject(FeedService);
   readonly item = FeedEntryComponent;
 
-  page(babyId: string, cursor: string | null, limit: number): Observable<HistoryPage<Feed>> {
-    return this.api.page(babyId, cursor, limit);
+  page(
+    babyId: string,
+    cursor: string | null,
+    limit: number,
+    period: HistoryPeriod,
+  ): Observable<HistoryPage<Feed>> {
+    return this.api.page(babyId, cursor, limit, timedRange(period));
   }
 
   time(entry: Feed): Date {

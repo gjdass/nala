@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
+import { EntryRange, entryPageParams } from '../entries/entry-page';
 import {
   EntryDeleteResult,
   EntryResult,
@@ -21,15 +22,16 @@ export class HealthEntryService {
   private readonly queue = inject(OfflineQueueService);
 
   /** One page of the baby's doses, newest first; errors when it can't be loaded (the history offers Try again). */
-  page(babyId: string, cursor: string | null, limit?: number): Observable<HistoryPage<HealthEntry>> {
-    let params = new HttpParams();
-    if (cursor !== null) {
-      params = params.set('cursor', cursor);
-    }
-    if (limit !== undefined) {
-      params = params.set('limit', limit);
-    }
-    return this.http.get<HistoryPage<HealthEntry>>(`/api/babies/${babyId}/health-entries`, { params });
+  page(
+    babyId: string,
+    cursor: string | null,
+    limit?: number,
+    range?: EntryRange,
+  ): Observable<HistoryPage<HealthEntry>> {
+    const params = entryPageParams(cursor, limit, range);
+    return this.http.get<HistoryPage<HealthEntry>>(`/api/babies/${babyId}/health-entries`, {
+      params,
+    });
   }
 
   /** The baby's recently given names, most recent first, with their last dose; none when they can't be loaded. */

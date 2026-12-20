@@ -29,10 +29,39 @@ describe('GrowthHistorySource', () => {
 
   it('reads the baby pages from the section list, with the asked limit', () => {
     let loaded: unknown;
-    source.page('baby-1', 'c1', 50).subscribe((p) => (loaded = p));
+    const since = new Date(2026, 2, 29);
+    const until = new Date(2026, 2, 30);
+    source.page('baby-1', 'c1', 50, { since, until }).subscribe((p) => (loaded = p));
 
-    expect(service.page).toHaveBeenCalledWith('baby-1', 'c1', 50);
+    expect(service.page).toHaveBeenCalledWith('baby-1', 'c1', 50, {
+      from: '2026-03-29',
+      to: '2026-03-30',
+    });
     expect(loaded).toBe(page);
+  });
+
+  it('rounds each bound up to the next local midnight when needed', () => {
+    const since = new Date(2026, 2, 28, 23, 59);
+    const until = new Date(2026, 2, 29, 0, 0, 0, 1);
+    source.page('baby-1', null, 50, { since, until }).subscribe();
+    expect(service.page).toHaveBeenCalledWith('baby-1', null, 50, {
+      from: '2026-03-29',
+      to: '2026-03-30',
+    });
+    source.page('baby-1', null, 50, { since, until: null }).subscribe();
+    expect(service.page).toHaveBeenLastCalledWith('baby-1', null, 50, {
+      from: '2026-03-29',
+      to: undefined,
+    });
+  });
+
+  it('skips the request when the period contains no local midnight', () => {
+    let loaded: unknown;
+    source
+      .page('baby-1', null, 50, { since: new Date(2026, 2, 29, 1), until: new Date(2026, 2, 30) })
+      .subscribe((p) => (loaded = p));
+    expect(loaded).toEqual(page);
+    expect(service.page).not.toHaveBeenCalled();
   });
 
   it('times an entry at local midnight of its date, and gives its kind', () => {

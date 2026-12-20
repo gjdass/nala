@@ -33,7 +33,7 @@ public class FakeDiaperRepository : IDiaperRepository
     public Task<IReadOnlyList<DiaperEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
         Task.FromResult<IReadOnlyList<DiaperEntry>>(Diapers
             .Where(d => d.BabyId == babyId)
-            .Where(d => range is null || (d.Time >= range.From && d.Time < range.To))
+            .Where(d => (range?.From is null || d.Time >= range.From) && (range?.To is null || d.Time < range.To))
             .Where(d => after is null || d.Time < after.StartTime || (d.Time == after.StartTime && d.Id.CompareTo(after.Id) < 0))
             .OrderByDescending(d => d.Time)
             .ThenByDescending(d => d.Id)

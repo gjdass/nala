@@ -251,6 +251,11 @@ public class FeedServiceTests
         Assert.That(last.Entries.Select(e => e.Feed.StartTime), Is.EqualTo(new[] { Now.AddHours(-4) }));
         Assert.That(first.Next, Is.Not.Null);
         Assert.That(last.Next, Is.Null);
+
+        var range = new EntryRange<DateTimeOffset>(Now.AddHours(-1), null);
+        var filtered = (ListFeedsResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2, range: range);
+        Assert.That(filtered.Entries.Select(e => e.Feed.StartTime), Is.EqualTo(new[] { Now, Now.AddHours(-1) }));
+        Assert.That(filtered.Next, Is.Null);
     }
 
     [Test]

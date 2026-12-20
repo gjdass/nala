@@ -1,7 +1,7 @@
 import { Type } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { HistoryPage, HistoryPageLoader, SectionKey } from '../sections/section.models';
-import { HistoryItem, HistorySource } from './history-source.models';
+import { HistoryItem, HistoryPeriod, HistorySource } from './history-source.models';
 import { MERGED_PAGE_SIZE, SECTION_PAGE_SIZE, mergedHistoryLoader } from './merged-history-loader';
 
 interface Entry {
@@ -19,20 +19,27 @@ const entry = (id: string, minutes: number): Entry => ({ id, at: minutesAgo(minu
  * `failAt` makes the call with that index fail once.
  */
 const fakeSource = (entries: readonly Entry[], failAt?: number) => {
-  const calls: { babyId: string; cursor: string | null; limit: number }[] = [];
+  const calls: { babyId: string; cursor: string | null; limit: number; period: HistoryPeriod }[] =
+    [];
+  const transferred: Entry[] = [];
   let failed = false;
   const source: HistorySource<Entry> = {
-    page(babyId, cursor, limit): Observable<HistoryPage<Entry>> {
-      calls.push({ babyId, cursor, limit });
+    page(babyId, cursor, limit, period): Observable<HistoryPage<Entry>> {
+      calls.push({ babyId, cursor, limit, period });
       if (failAt !== undefined && calls.length - 1 === failAt && !failed) {
         failed = true;
         return throwError(() => new Error('offline'));
       }
       const start = cursor === null ? 0 : Number(cursor);
       const end = start + limit;
+      const matching = entries.filter(
+        ({ at }) => new Date(at) >= period.since && (!period.until || new Date(at) < period.until),
+      );
+      const page = matching.slice(start, end);
+      transferred.push(...page);
       return of({
-        entries: entries.slice(start, end),
-        next: end < entries.length ? String(end) : null,
+        entries: page,
+        next: end < matching.length ? String(end) : null,
       });
     },
     time: (e) => new Date(e.at),
@@ -40,7 +47,7 @@ const fakeSource = (entries: readonly Entry[], failAt?: number) => {
     item: class {} as Type<unknown>,
     inputs: (e) => ({ e }),
   };
-  return { source: source as HistorySource, calls };
+  return { source: source as HistorySource, calls, transferred };
 };
 
 /** Runs one call of `loader`, returning the page or the error. */
@@ -96,14 +103,21 @@ describe('mergedHistoryLoader', () => {
     });
   });
 
-  it('never lists an entry older than the window, and stops reading a section once one is older', () => {
+  it('requests only the rolling window, without an upper bound', () => {
     const inWindow = many('f', 49, 1);
     const feed = fakeSource([...inWindow, entry('old', 25 * 60), ...many('older', 60, 1, 26 * 60)]);
 
     const pages = all(merge([['feed', feed.source]]));
 
     expect(ids(pages)).toEqual(inWindow.map((e) => `feed:${e.id}`));
-    expect(feed.calls).toEqual([{ babyId: 'baby-1', cursor: null, limit: SECTION_PAGE_SIZE }]);
+    expect(feed.calls).toEqual([
+      {
+        babyId: 'baby-1',
+        cursor: null,
+        limit: SECTION_PAGE_SIZE,
+        period: { since: SINCE, until: null },
+      },
+    ]);
   });
 
   it('reads a section page after page of 50 until its last one', () => {
@@ -179,6 +193,9 @@ describe('mergedHistoryLoader', () => {
 
     expect(errors).toHaveLength(1);
     expect(feed.calls.map((c) => c.cursor)).toEqual([null, '50', '50']);
+    for (const { period } of feed.calls) {
+      expect(period).toEqual({ since: SINCE, until: null });
+    }
 
     const expected = all(
       merge([
@@ -200,7 +217,7 @@ describe('mergedHistoryLoader', () => {
     expect(again).toEqual(first);
   });
 
-  it('with an end, skips the entries at or after it, reading on through newer pages', () => {
+  it('excludes the end before paging', () => {
     const UNTIL = new Date(NOW.getTime() - 120 * 60_000);
     const newer = many('new', 70, 1); // 0 to 69 minutes ago: after the end
     const atEnd = entry('end', 120); // exactly at the end: excluded
@@ -224,7 +241,27 @@ describe('mergedHistoryLoader', () => {
     // in7 is 191 minutes ago, in8 201: the sleep entry (200) falls between them.
     const feedIds = inRange.map((e) => `feed:${e.id}`);
     expect(ids(pages)).toEqual([...feedIds.slice(0, 8), 'sleep:s-in', ...feedIds.slice(8)]);
-    expect(feed.calls.map((c) => c.cursor)).toEqual([null, '50', '100']);
+    expect(feed.calls).toHaveLength(1);
+  });
+
+  it.each([180, 365])('reads only the requested day after %i newer days', (days) => {
+    const midnight = (day: number) => new Date(2026, 9, 9 + day);
+    const sections = (['feed', 'sleep', 'diaper'] as const).map((key, i) => {
+      const count = [8, 5, 7][i];
+      const day = (n: number) =>
+        Array.from({ length: count }, (_, j) => ({
+          id: `${key}-${n}-${j}`,
+          at: new Date(midnight(n).getTime() + (count - j - 1) * 3_600_000).toISOString(),
+        }));
+      const history = Array.from({ length: 410 }, (_, j) => day(days - j)).flat();
+      return { key, ...fakeSource(history), expected: day(0) };
+    });
+    const loader = mergedHistoryLoader(sections, 'baby-1', midnight(0), midnight(1));
+    const page = call(loader, null).page!;
+    const expected = sections.flatMap((s) => s.expected).sort((a, b) => b.at.localeCompare(a.at));
+    expect(page.entries.map((i) => i.entry)).toEqual(expected);
+    expect(sections.flatMap((s) => s.calls)).toHaveLength(3);
+    expect(sections.flatMap((s) => s.transferred)).toHaveLength(20);
   });
 
   it('lists nothing, with no next, when no entry falls in the window', () => {

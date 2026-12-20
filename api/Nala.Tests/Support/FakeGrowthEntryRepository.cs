@@ -32,7 +32,7 @@ public class FakeGrowthEntryRepository : IGrowthEntryRepository
 
     public Task<IReadOnlyList<GrowthEntryDetails>> ListAsync(Guid babyId, GrowthEntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateOnly>? range = null) =>
         Task.FromResult<IReadOnlyList<GrowthEntryDetails>>(Newest(babyId)
-            .Where(g => range is null || (g.Date >= range.From && g.Date < range.To))
+            .Where(g => (range?.From is null || g.Date >= range.From) && (range?.To is null || g.Date < range.To))
             .Where(g => after is null || Compare(g, after) < 0)
             .Take(limit)
             .Select(ToEntry)

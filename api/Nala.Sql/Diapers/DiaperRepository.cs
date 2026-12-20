@@ -39,9 +39,13 @@ public class DiaperRepository(NalaDbContext db) : IDiaperRepository
     public async Task<IReadOnlyList<DiaperEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var diapers = db.Set<Diaper>().Where(d => d.BabyId == babyId);
-        if (range is not null)
+        if (range?.From is { } start)
         {
-            diapers = diapers.Where(d => d.Time >= range.From && d.Time < range.To);
+            diapers = diapers.Where(d => d.Time >= start);
+        }
+        if (range?.To is { } end)
+        {
+            diapers = diapers.Where(d => d.Time < end);
         }
 
         if (after is not null)

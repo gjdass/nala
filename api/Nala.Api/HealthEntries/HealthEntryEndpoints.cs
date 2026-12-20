@@ -101,13 +101,20 @@ public static class HealthEntryEndpoints
         await healthEntries.DeleteAsync(AuthEndpoints.CurrentUser(context)!, id, cancellationToken) is DeleteHealthEntryResult.Deleted ? Results.NoContent() : HealthEntryNotFound();
 
     private static async Task<IResult> ListAsync(
-        Guid babyId, string? cursor, int? limit, HealthEntryService healthEntries, HttpContext context, CancellationToken cancellationToken) =>
-        await healthEntries.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken) switch
+        Guid babyId, string? cursor, int? limit, string? from, string? to,
+        HealthEntryService healthEntries, HttpContext context, CancellationToken cancellationToken)
+    {
+        var (range, invalidField) = EntryRangeQuery.Timed(from, to);
+        if (invalidField is not null)
+            return AuthEndpoints.ValidationProblem(new Dictionary<string, string> { [invalidField] = "invalid" });
+
+        return await healthEntries.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken, range) switch
         {
             ListHealthEntriesResult.Page page => Results.Ok(new HealthEntryPageResponse(page.Entries.Select(ToResponse), page.Next)),
             ListHealthEntriesResult.InvalidCursor => AuthEndpoints.ValidationProblem(new Dictionary<string, string> { ["cursor"] = "invalid" }),
             _ => BabyNotFound(),
         };
+    }
 
     /// <summary>At most 5 names, distinct whatever their case, most recently given first.</summary>
     private static async Task<IResult> RecentAsync(Guid babyId, HealthEntryService healthEntries, HttpContext context, CancellationToken cancellationToken) =>

@@ -32,9 +32,13 @@ public class FeedRepository(NalaDbContext db) : IFeedRepository
     public async Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var feeds = db.Set<Feed>().Where(f => f.BabyId == babyId);
-        if (range is not null)
+        if (range?.From is { } start)
         {
-            feeds = feeds.Where(f => f.StartTime >= range.From && f.StartTime < range.To);
+            feeds = feeds.Where(f => f.StartTime >= start);
+        }
+        if (range?.To is { } end)
+        {
+            feeds = feeds.Where(f => f.StartTime < end);
         }
 
         if (after is not null)

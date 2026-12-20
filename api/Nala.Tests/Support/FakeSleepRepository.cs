@@ -33,7 +33,7 @@ public class FakeSleepRepository : ISleepRepository
     public Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
         Task.FromResult<IReadOnlyList<SleepEntry>>(Sleeps
             .Where(s => s.BabyId == babyId)
-            .Where(s => range is null || (s.StartTime >= range.From && s.StartTime < range.To))
+            .Where(s => (range?.From is null || s.StartTime >= range.From) && (range?.To is null || s.StartTime < range.To))
             .Where(s => after is null || s.StartTime < after.StartTime || (s.StartTime == after.StartTime && s.Id.CompareTo(after.Id) < 0))
             .OrderByDescending(s => s.StartTime)
             .ThenByDescending(s => s.Id)

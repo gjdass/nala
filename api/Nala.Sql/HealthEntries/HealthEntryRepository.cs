@@ -32,9 +32,13 @@ public class HealthEntryRepository(NalaDbContext db) : IHealthEntryRepository
     public async Task<IReadOnlyList<HealthEntryDetails>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var healthEntries = db.Set<HealthEntry>().Where(m => m.BabyId == babyId);
-        if (range is not null)
+        if (range?.From is { } start)
         {
-            healthEntries = healthEntries.Where(m => m.Time >= range.From && m.Time < range.To);
+            healthEntries = healthEntries.Where(m => m.Time >= start);
+        }
+        if (range?.To is { } end)
+        {
+            healthEntries = healthEntries.Where(m => m.Time < end);
         }
 
         if (after is not null)

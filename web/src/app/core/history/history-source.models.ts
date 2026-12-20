@@ -1,6 +1,16 @@
 import { Type } from '@angular/core';
 import { Observable } from 'rxjs';
+import { EntryRange } from '../entries/entry-page';
 import { HistoryPage, SectionKey } from '../sections/section.models';
+
+export interface HistoryPeriod {
+  since: Date;
+  until: Date | null;
+}
+
+export function timedRange({ since, until }: HistoryPeriod): EntryRange {
+  return { from: since.toISOString(), to: until?.toISOString() };
+}
 
 /**
  * What a section gives History (spec 11): its pages for a baby, each entry's time (for the window and
@@ -9,7 +19,12 @@ import { HistoryPage, SectionKey } from '../sections/section.models';
  */
 export interface HistorySource<T extends { id: string } = { id: string }> {
   /** One page of the baby's entries, newest first, of at most `limit`. */
-  page(babyId: string, cursor: string | null, limit: number): Observable<HistoryPage<T>>;
+  page(
+    babyId: string,
+    cursor: string | null,
+    limit: number,
+    period: HistoryPeriod,
+  ): Observable<HistoryPage<T>>;
   /** The entry's time; a date-only entry counts as local midnight of its date. */
   time(entry: T): Date;
   /** The entry's kind, for `EntrySheetService.edit(section, kind, entry)`. */

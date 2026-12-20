@@ -1,6 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
+import { EntryRange, entryPageParams } from '../entries/entry-page';
 import {
   EntryDeleteResult,
   EntryResult,
@@ -21,14 +22,13 @@ export class DiaperService {
   private readonly queue = inject(OfflineQueueService);
 
   /** One page of the baby's diapers, newest first; errors when it can't be loaded (the history offers Try again). */
-  page(babyId: string, cursor: string | null, limit?: number): Observable<HistoryPage<Diaper>> {
-    let params = new HttpParams();
-    if (cursor !== null) {
-      params = params.set('cursor', cursor);
-    }
-    if (limit !== undefined) {
-      params = params.set('limit', limit);
-    }
+  page(
+    babyId: string,
+    cursor: string | null,
+    limit?: number,
+    range?: EntryRange,
+  ): Observable<HistoryPage<Diaper>> {
+    const params = entryPageParams(cursor, limit, range);
     return this.http.get<HistoryPage<Diaper>>(`/api/babies/${babyId}/diapers`, { params });
   }
 

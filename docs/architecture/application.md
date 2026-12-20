@@ -4,6 +4,18 @@ Angular and the ASP.NET Core API share an origin through nginx. The production s
 
 The API maps DTOs and calls infrastructure-independent Core services. SQL implements repositories in PostgreSQL with EF migrations applied on startup. Each activity has its own storage and endpoints. Resolve entry → baby → family and check current membership in Core for every access, including direct ID lookups. Return 404 for unknown and inaccessible babies alike. [Family roles](../product/accounts.md) also apply to instance administrators. [MCP](mcp.md) adds delegated checks.
 
+## Activity lists
+
+`GET /api/babies/{babyId}/{section}` accepts optional `from` (inclusive) and `to` (exclusive) query parameters. Either may be omitted. Omit both to list all accessible entries for that baby and section.
+
+| Section | Value compared | Bound format |
+| --- | --- | --- |
+| `feeds`, `sleeps`, `pumps` | Start time | ISO timestamp with seconds and an explicit offset or `Z` |
+| `diapers`, `health-entries` | Entry time | Same timestamp format |
+| `growth-entries` | Calendar date | `YYYY-MM-DD` |
+
+Malformed bounds return HTTP 400 with an `invalid` error on the offending field. When both are present, `to` must be later than `from`. The API filters before paging and returns complete `entries` newest first and a `next` cursor, null at the end. Repeat the same bounds on each request with `cursor`, including retries. The default `limit` is 20, clamped to 1–50.
+
 ## Optional external identity
 
 Follow the [pilot configuration and rollback procedure](../../README.md#authentik-sign-in-pilot). The API handles code exchange with S256 PKCE and validates state, correlation, nonce, signature, lifetime, issuer and audience. Keep provider tokens out of Angular, browser storage and Nala sessions. Sign-in requires an active exact issuer and subject pair. Preserve issuer spelling and stable subjects across restores. Email, display name and provider groups cannot establish identity or authorization.

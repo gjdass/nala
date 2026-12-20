@@ -230,6 +230,11 @@ public class GrowthEntryServiceTests
             Assert.That(second.Entries.Select(e => e.GrowthEntry.Id), Is.EqualTo(new[] { sameDayOlder.GrowthEntry.Id, oldest.GrowthEntry.Id }));
             Assert.That(second.Next, Is.Null);
         });
+
+        var range = new EntryRange<DateOnly>(null, new DateOnly(2026, 9, 25));
+        var filtered = (ListGrowthEntriesResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2, range: range);
+        Assert.That(filtered.Entries.Select(e => e.GrowthEntry.Id), Is.EqualTo(new[] { sameDayNewer.GrowthEntry.Id, sameDayOlder.GrowthEntry.Id }));
+        Assert.That(filtered.Next, Is.Not.Null);
     }
 
     [TestCase(null, 20)]
