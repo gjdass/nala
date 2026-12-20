@@ -88,7 +88,7 @@ describe('PumpCardComponent', () => {
   });
 
   it('loads the sessions of the selected baby page by page', () => {
-    expect(pumps.page).toHaveBeenCalledWith('b1', null);
+    expect(pumps.page).toHaveBeenCalledWith('b1', null, 10);
   });
 
   it('shows the empty state without any session', async () => {
@@ -210,7 +210,7 @@ describe('PumpCardComponent', () => {
     selected.set(baby('b2'));
     await fixture.whenStable();
 
-    expect(pumps.page).toHaveBeenLastCalledWith('b2', null);
+    expect(pumps.page).toHaveBeenLastCalledWith('b2', null, 10);
   });
 
   describe('while a session is live', () => {

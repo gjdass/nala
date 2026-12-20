@@ -79,7 +79,7 @@ describe('DiaperCardComponent', () => {
   });
 
   it('loads the diapers of the selected baby page by page', () => {
-    expect(diapers.page).toHaveBeenCalledWith('b1', null);
+    expect(diapers.page).toHaveBeenCalledWith('b1', null, 10);
   });
 
   it('shows the empty state without any diaper', async () => {
@@ -208,6 +208,6 @@ describe('DiaperCardComponent', () => {
     selected.set(baby('b2'));
     await fixture.whenStable();
 
-    expect(diapers.page).toHaveBeenLastCalledWith('b2', null);
+    expect(diapers.page).toHaveBeenLastCalledWith('b2', null, 10);
   });
 });

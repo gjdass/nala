@@ -1,9 +1,10 @@
 import { EMPTY, Observable, expand, last, map, take } from 'rxjs';
-import { HistoryPageLoader } from './section.models';
+import { HistoryPage } from './section.models';
 
 /** How many of the most recent entries a section card always lists (spec 04). */
 export const FOLDED_ENTRIES = 3;
 
+const HOME_PAGE_SIZE = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface Loaded<T> {
@@ -17,7 +18,7 @@ interface Loaded<T> {
  * an older entry (with 3 loaded) or it was the last page; emits once, and errors when a page fails.
  */
 export function loadRecentEntries<T>(
-  loader: HistoryPageLoader<T>,
+  loader: (cursor: string | null, limit: number) => Observable<HistoryPage<T>>,
   startedAt: (entry: T) => string,
   now: Date,
 ): Observable<readonly T[]> {
@@ -26,7 +27,8 @@ export function loadRecentEntries<T>(
   const done = ({ entries, next }: Loaded<T>) =>
     next === null || (entries.length >= FOLDED_ENTRIES && !entries.every(recent));
 
-  const page = (cursor: string | null) => loader(cursor).pipe(take(1));
+  const page = (cursor: string | null) =>
+    loader(cursor, HOME_PAGE_SIZE).pipe(take(1));
 
   return page(null).pipe(
     expand((loaded: Loaded<T>) =>

@@ -91,7 +91,7 @@ describe('SleepCardComponent', () => {
   });
 
   it('loads the sleeps of the selected baby page by page', () => {
-    expect(sleeps.page).toHaveBeenCalledWith('b1', null);
+    expect(sleeps.page).toHaveBeenCalledWith('b1', null, 10);
   });
 
   it('shows the empty state without any sleep', async () => {
@@ -220,7 +220,7 @@ describe('SleepCardComponent', () => {
     selected.set(baby('b2'));
     await fixture.whenStable();
 
-    expect(sleeps.page).toHaveBeenLastCalledWith('b2', null);
+    expect(sleeps.page).toHaveBeenLastCalledWith('b2', null, 10);
   });
 
   describe('while a sleep is live', () => {

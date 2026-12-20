@@ -24,7 +24,10 @@ const pagesLoader = (pages: readonly Entry[][]) => {
   return { loader, cursors };
 };
 
-const load = (loader: (cursor: string | null) => Observable<HistoryPage<Entry>>, now = NOW) => {
+const load = (
+  loader: (cursor: string | null, limit?: number) => Observable<HistoryPage<Entry>>,
+  now = NOW,
+) => {
   let result: readonly Entry[] | undefined;
   let error: unknown;
   loadRecentEntries(loader, startedAt, now).subscribe({
@@ -37,7 +40,7 @@ const load = (loader: (cursor: string | null) => Observable<HistoryPage<Entry>>,
 describe('loadRecentEntries', () => {
   it('asks the first page and returns its entries of the last 24 hours', () => {
     const { loader, cursors } = pagesLoader([
-      [entry('a', 1), entry('b', 2), entry('c', 3), entry('d', 23), entry('e', 25)],
+      [entry('a', 1), entry('b', 2), entry('c', 3), entry('d', 24), entry('e', 24.001)],
       [entry('f', 30)],
     ]);
 
@@ -45,16 +48,37 @@ describe('loadRecentEntries', () => {
     expect(cursors).toEqual([null]);
   });
 
-  it('loads the next pages while every entry is within 24 hours, up to the first older one', () => {
-    const { loader, cursors } = pagesLoader([
-      [entry('a', 1), entry('b', 2)],
-      [entry('c', 3), entry('d', 4)],
-      [entry('e', 5), entry('f', 26)],
-      [entry('g', 30)],
-    ]);
+  // Only the recent prefix and enough older history to fill the requested pages matter.
+  function simulate(recent: number) {
+    const history = Array.from({ length: recent + 40 }, (_, i) =>
+      entry(String(i), i < recent ? i + 1 : 25 + i),
+    );
+    const requests: number[] = [];
+    const { result } = load((cursor, limit = 20) => {
+      const offset = Number(cursor);
+      const entries = history.slice(offset, offset + limit);
+      requests.push(entries.length);
+      const end = offset + entries.length;
+      return of({ entries, next: end < history.length ? String(end) : null });
+    });
 
-    expect(load(loader).ids()).toEqual(['a', 'b', 'c', 'd', 'e']);
-    expect(cursors).toEqual([null, '1', '2']);
+    expect(result()).toEqual(history.slice(0, Math.max(3, recent)));
+    return requests;
+  }
+
+  it('loads all 29 Home rows in six requests for the typical day in #46', () => {
+    const counts = [8, 5, 7, 2, 0, 0]; // Feed, Sleep, Diaper, Pump, Growth, Health
+    expect(counts.flatMap(simulate)).toEqual([10, 10, 10, 10, 10, 10]);
+  });
+
+  it.each([
+    [9, 1],
+    [10, 2],
+    [15, 2],
+    [20, 3],
+    [21, 3],
+  ])('loads %i recent entries in %i pages with older history', (recent, pages) => {
+    expect(simulate(recent)).toEqual(Array(pages).fill(10));
   });
 
   it('stops after the last page', () => {
@@ -112,14 +136,18 @@ describe('loadRecentEntries', () => {
     expect(result()?.map((e) => e.id)).toEqual(['a', 'b']);
   });
 
-  it('errors when a page fails', () => {
+  it('discards partial results on continuation failure and can reload', () => {
     const failure = new Error('offline');
     const loader = (cursor: string | null): Observable<HistoryPage<Entry>> =>
-      cursor === null ? of({ entries: [entry('a', 1)], next: 'n' }) : throwError(() => failure);
+      cursor === null ? of({ entries: [entry('a', 1)], next: 'n' }) : continuation;
+    let continuation: Observable<HistoryPage<Entry>> = throwError(() => failure);
 
     const { error, result } = load(loader);
 
     expect(error()).toBe(failure);
     expect(result()).toBeUndefined();
+
+    continuation = of({ entries: [entry('b', 2)], next: null });
+    expect(load(loader).ids()).toEqual(['a', 'b']);
   });
 });

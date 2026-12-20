@@ -148,7 +148,7 @@ export class PumpCardComponent {
   private load(babyId: string): void {
     this.request?.unsubscribe();
     this.request = loadRecentEntries(
-      (cursor) => this.pumps.page(babyId, cursor),
+      (cursor, limit) => this.pumps.page(babyId, cursor, limit),
       (pump) => pump.startTime,
       new Date(),
     ).subscribe({ next: (entries) => this.loaded.set(entries) });

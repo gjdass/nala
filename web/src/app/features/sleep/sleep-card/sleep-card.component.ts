@@ -146,7 +146,7 @@ export class SleepCardComponent {
   private load(babyId: string): void {
     this.request?.unsubscribe();
     this.request = loadRecentEntries(
-      (cursor) => this.sleeps.page(babyId, cursor),
+      (cursor, limit) => this.sleeps.page(babyId, cursor, limit),
       (sleep) => sleep.startTime,
       new Date(),
     ).subscribe({ next: (entries) => this.loaded.set(entries) });

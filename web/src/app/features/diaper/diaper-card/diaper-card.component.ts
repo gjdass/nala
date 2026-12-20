@@ -104,7 +104,7 @@ export class DiaperCardComponent {
   private load(babyId: string): void {
     this.request?.unsubscribe();
     this.request = loadRecentEntries(
-      (cursor) => this.diapers.page(babyId, cursor),
+      (cursor, limit) => this.diapers.page(babyId, cursor, limit),
       (diaper) => diaper.time,
       new Date(),
     ).subscribe({ next: (entries) => this.entries.set(entries) });
