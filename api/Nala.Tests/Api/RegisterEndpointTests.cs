@@ -1,17 +1,16 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Nala.Core.Auth;
 using Nala.Core.Families;
 using Nala.Core.Invitations;
 using Nala.Core.Users;
-using Nala.Sql;
 using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class RegisterEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -26,7 +25,7 @@ public class RegisterEndpointTests
     {
         // Real "now": the test client's cookie container drops cookies whose expiry is in the real past.
         _time = new FixedTimeProvider(DateTimeOffset.UtcNow);
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container)) { Time = _time };
+        _factory = new ComponentApiFactory() { Time = _time };
         _client = _factory.Start();
 
         // The admin signs up on another client; _client stays signed out.
@@ -52,7 +51,7 @@ public class RegisterEndpointTests
         var token = LinkToken.Generate();
         var now = _time.GetUtcNow();
         using var scope = _factory.Services.CreateScope();
-        var family = await scope.ServiceProvider.GetRequiredService<NalaDbContext>().Set<Family>().SingleOrDefaultAsync(f => f.Name == "Martins");
+        var family = scope.ServiceProvider.GetRequiredService<FakeFamilyRepository>().Families.SingleOrDefault(f => f.Name == "Martins");
         var invitation = new Invitation
         {
             Id = Guid.NewGuid(),
@@ -239,10 +238,10 @@ public class RegisterEndpointTests
         return anna;
     }
 
-    private async Task<Guid> MartinsIdAsync()
+    private Guid MartinsId()
     {
         using var scope = _factory.Services.CreateScope();
-        return (await scope.ServiceProvider.GetRequiredService<NalaDbContext>().Set<Family>().SingleAsync(f => f.Name == "Martins")).Id;
+        return scope.ServiceProvider.GetRequiredService<FakeFamilyRepository>().Families.Single(f => f.Name == "Martins").Id;
     }
 
     [Test]
@@ -263,7 +262,7 @@ public class RegisterEndpointTests
         var response = await AcceptAsync(token, carl.Client);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        var martinsId = await MartinsIdAsync();
+        var martinsId = MartinsId();
         Assert.That((await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("familyId").GetGuid(), Is.EqualTo(martinsId));
         var families = await (await carl.Client.GetAsync("/api/families")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.That(
@@ -329,8 +328,7 @@ public class RegisterEndpointTests
         var ben = await UserAsync("ben@mail.com");
         using (var scope = _factory.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<NalaDbContext>().Set<Membership>()
-                .Where(m => m.UserId == ben!.Id).ExecuteDeleteAsync();
+            scope.ServiceProvider.GetRequiredService<FakeFamilyRepository>().Memberships.RemoveAll(m => m.UserId == ben!.Id);
         }
 
         Assert.That((await (await _client.GetAsync("/api/families")).Content.ReadFromJsonAsync<JsonElement>()).GetArrayLength(), Is.Zero);

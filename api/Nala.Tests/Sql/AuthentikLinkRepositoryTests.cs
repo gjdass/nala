@@ -6,8 +6,9 @@ using Nala.Sql.Account;
 using Nala.Sql.Auth;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Sql;
+namespace Nala.Tests.Postgres.Sql;
 
+[Category("Postgres")]
 public class AuthentikLinkRepositoryTests
 {
     private const string Issuer = "https://identity.example/application/o/nala/";

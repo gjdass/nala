@@ -32,6 +32,19 @@ If you want to contribute, comment on the issue and wait for maintainer confirma
 
 GitHub can change status on assignment or PR activity. Verify the status after each transition. When reopening, explain what remains and return to Backlog for reassessment.
 
+## Running API tests
+
+Run these commands from `api/`. The single NUnit project supports four selections. CI runs each selection once and reports failures separately.
+
+| Command | Coverage | Requirements |
+| --- | --- | --- |
+| `dotnet test --filter TestCategory=Unit` | Rules, services, metadata and architecture | .NET only |
+| `dotnet test --filter TestCategory=Component` | In-process HTTP contracts with fakes | .NET only |
+| `dotnet test --filter TestCategory=Postgres` | SQL, migrations and storage-dependent flows | Docker for disposable PostgreSQL |
+| `dotnet test --filter TestCategory=Integration` | Compatibility and SMTP | Temporary SQLite files and Docker for Mailpit |
+
+Use `dotnet test` for the full suite. Use `dotnet test --filter 'TestCategory=Unit&FullyQualifiedName~TrendRangeTests'` to narrow a selection. See the [fixture guide](api/AGENTS.md#tests) for fakes, shared database isolation and local agent permissions.
+
 ## Submit for review
 
 - Follow the [shared development workflow](AGENTS.md#development-workflow) and relevant [API](api/AGENTS.md) or [web](web/AGENTS.md) instructions. For behavior changes start with a failing unit test and make the smallest change that passes. Reconcile the current handbook in the same PR. For documentation alone review the diff, links and consistency.

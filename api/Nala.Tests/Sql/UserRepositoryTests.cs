@@ -3,8 +3,9 @@ using Nala.Sql;
 using Nala.Sql.Users;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Sql;
+namespace Nala.Tests.Postgres.Sql;
 
+[Category("Postgres")]
 public class UserRepositoryTests
 {
     private Func<NalaDbContext> _db = null!;

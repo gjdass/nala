@@ -6,6 +6,7 @@ using Nala.Tests.Support;
 namespace Nala.Tests.Api;
 
 /// <summary><c>GET /api/live</c>: every section's live entries in one call (spec 04 Live sync).</summary>
+[Category("Component")]
 public class LiveEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -20,7 +21,7 @@ public class LiveEndpointTests
     {
         // Real "now": the test client's cookie container drops cookies whose expiry is in the real past.
         _now = DateTimeOffset.UtcNow;
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        _factory = new ComponentApiFactory()
         {
             Time = new FixedTimeProvider(_now),
         };

@@ -29,8 +29,18 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       - run: dotnet restore
       - run: dotnet build --no-restore
-      # Testcontainers starts PostgreSQL through the runner's Docker.
-      - run: dotnet test --no-build
+        id: build
+      - name: Unit tests
+        run: dotnet test --no-build --filter TestCategory=Unit
+      - name: API component tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet test --no-build --filter TestCategory=Component
+      - name: PostgreSQL tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet test --no-build --filter TestCategory=Postgres
+      - name: Other integrations (SQLite and Mailpit)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet test --no-build --filter TestCategory=Integration
 
   web:
     name: Web build & test

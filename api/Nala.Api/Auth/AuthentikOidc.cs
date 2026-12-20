@@ -16,12 +16,12 @@ internal static class AuthentikOidc
     public static void AddAuthentik(this IServiceCollection services, AuthentikOptions settings)
     {
         services.AddSingleton(settings);
-        services.AddScoped<AuthentikLinkRepository>();
         if (!settings.Enabled)
         {
             return;
         }
 
+        services.AddScoped<AuthentikLinkRepository>();
         services.AddAntiforgery(options => options.Cookie.SecurePolicy = CookieSecurePolicy.Always);
         var authentication = services.AddAuthentication();
         authentication.AddOpenIdConnect(AuthentikOptions.Scheme, options => Configure(options, settings, linking: true));

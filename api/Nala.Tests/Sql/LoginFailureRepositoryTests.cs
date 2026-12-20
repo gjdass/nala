@@ -2,8 +2,9 @@ using Nala.Sql;
 using Nala.Sql.Auth;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Sql;
+namespace Nala.Tests.Postgres.Sql;
 
+[Category("Postgres")]
 public class LoginFailureRepositoryTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 27, 20, 0, 0, TimeSpan.Zero);

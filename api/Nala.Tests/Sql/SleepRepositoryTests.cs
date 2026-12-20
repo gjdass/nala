@@ -8,8 +8,9 @@ using Nala.Sql.Sleeps;
 using Nala.Sql.Users;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Sql;
+namespace Nala.Tests.Postgres.Sql;
 
+[Category("Postgres")]
 public class SleepRepositoryTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);

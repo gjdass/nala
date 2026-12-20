@@ -5,6 +5,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class FamilyEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -15,7 +16,7 @@ public class FamilyEndpointTests
     [SetUp]
     public async Task SetUp()
     {
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container));
+        _factory = new ComponentApiFactory();
         _client = _factory.Start();
         var response = await _client.PostAsJsonAsync(
             "/api/auth/setup", new { email = "anna@mail.com", displayName = "Anna", password = Password, language = "en", familyName = "Martins" });

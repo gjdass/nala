@@ -8,6 +8,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class PasswordResetEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -23,7 +24,7 @@ public class PasswordResetEndpointTests
     {
         // Real "now": the test client's cookie container drops cookies whose expiry is in the real past.
         _time = new FixedTimeProvider(DateTimeOffset.UtcNow);
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container)) { Time = _time };
+        _factory = new ComponentApiFactory() { Time = _time };
         _admin = _factory.Start();
 
         var response = await _admin.PostAsJsonAsync(

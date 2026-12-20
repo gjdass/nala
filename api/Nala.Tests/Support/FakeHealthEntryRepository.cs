@@ -8,7 +8,7 @@ public class FakeHealthEntryRepository : IHealthEntryRepository
     public List<HealthEntry> HealthEntries { get; } = [];
 
     /// <summary>Display names by user id, as the users table would give them.</summary>
-    public Dictionary<Guid, string> Names { get; } = [];
+    public Dictionary<Guid, string> Names { get; init; } = [];
 
     /// <summary>The limit of the last <see cref="ListRecentAsync"/> call.</summary>
     public int? LastRecentLimit { get; private set; }

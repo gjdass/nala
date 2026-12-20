@@ -2,6 +2,7 @@ using Nala.Api.Auth;
 
 namespace Nala.Tests.Api;
 
+[Category("Unit")]
 public class IdentityPasswordHasherTests
 {
     private readonly IdentityPasswordHasher _hasher = new();

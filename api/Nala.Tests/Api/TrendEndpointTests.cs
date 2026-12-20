@@ -5,6 +5,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class TrendEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -17,7 +18,7 @@ public class TrendEndpointTests
     public async Task SetUp()
     {
         // Real "now": the test client's cookie container drops cookies whose expiry is in the real past.
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        _factory = new ComponentApiFactory()
         {
             Time = new FixedTimeProvider(DateTimeOffset.UtcNow),
         };
@@ -219,11 +220,7 @@ public class TrendEndpointTests
         });
     }
 
-    [TestCase("", "from", "required")]
     [TestCase("?from=2026-09-10", "to", "required")]
-    [TestCase("?from=2026-9-10&to=2026-09-16", "from", "invalid")]
-    [TestCase("?from=2026-09-10&to=nope", "to", "invalid")]
-    [TestCase("?from=2026-09-10&to=2026-09-09", "to", "beforeFrom")]
     public async Task Growth_answers_the_from_and_to_codes(string query, string field, string code)
     {
         var response = await _admin.GetAsync($"/api/babies/{_leaId}/trends/growth{query}");
@@ -236,22 +233,10 @@ public class TrendEndpointTests
 
     private static readonly string[] Sections = ["sleeps", "diapers", "pumps", "feeds", "growth"];
 
-    private static readonly string[] BucketedSections = ["sleeps", "diapers", "pumps", "feeds"];
-
-    private static IEnumerable<TestCaseData> InvalidQueries() =>
-        from section in BucketedSections
-        from data in new[]
-        {
-            ("", "from", "required"),
-            ("?from=2026-09-10&to=2026-09-16", "tz", "required"),
-            ("?from=2026-9-10&to=2026-09-16&tz=Europe/Paris", "from", "invalid"),
-            ("?from=2026-09-10&to=nope&tz=Europe/Paris", "to", "invalid"),
-            ("?from=2026-09-10&to=2026-09-09&tz=Europe/Paris", "to", "beforeFrom"),
-            ("?from=2026-09-10&to=2026-09-16&tz=Mars/Olympus", "tz", "invalid"),
-        }
-        select new TestCaseData(section, data.Item1, data.Item2, data.Item3);
-
-    [TestCaseSource(nameof(InvalidQueries))]
+    [TestCase("sleeps", "", "from", "required")]
+    [TestCase("diapers", "?from=2026-09-10&to=2026-09-16", "tz", "required")]
+    [TestCase("pumps", "?from=2026-09-10&to=nope&tz=Europe/Paris", "to", "invalid")]
+    [TestCase("feeds", "?from=2026-09-10&to=2026-09-16&tz=Mars/Olympus", "tz", "invalid")]
     public async Task Missing_or_invalid_parameters_answer_their_codes(string section, string query, string field, string code)
     {
         var response = await _admin.GetAsync($"/api/babies/{_leaId}/trends/{section}{query}");

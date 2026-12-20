@@ -8,8 +8,9 @@ using Nala.Sql.Invitations;
 using Nala.Sql.Users;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Sql;
+namespace Nala.Tests.Postgres.Sql;
 
+[Category("Postgres")]
 public class InvitationRepositoryTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 27, 20, 0, 0, TimeSpan.Zero);

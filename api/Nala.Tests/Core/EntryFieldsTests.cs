@@ -3,6 +3,7 @@ using Nala.Core.Entries;
 namespace Nala.Tests.Core;
 
 /// <summary>The start / end time and timer tap rules shared by every section with a start and an end (Sleep, Pump).</summary>
+[Category("Unit")]
 public class EntryFieldsTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);

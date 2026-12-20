@@ -7,6 +7,7 @@ using Nala.Tests.Support;
 namespace Nala.Tests.Core;
 
 /// <summary>The breastfeed timer actions of <see cref="FeedService"/> (spec 05: live or not).</summary>
+[Category("Unit")]
 public class BreastfeedServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);

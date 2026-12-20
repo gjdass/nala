@@ -2,6 +2,7 @@ using Nala.Core.Babies;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class BabyFieldsTests
 {
     // 20:00 UTC on 27 Sep: already 28 Sep in UTC+14 (10:00), still 27 Sep in UTC.

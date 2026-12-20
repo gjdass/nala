@@ -2,6 +2,7 @@ using Nala.Core.GrowthEntries;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class GrowthEntryFieldsTests
 {
     /// <summary>11:00 UTC: already Oct 4 in UTC+14, still Oct 3 in UTC.</summary>

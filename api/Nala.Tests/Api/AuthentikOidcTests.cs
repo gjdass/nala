@@ -15,9 +15,10 @@ using Nala.Core.Integrations;
 using Nala.Sql;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Api;
+namespace Nala.Tests.Postgres.Api;
 
-public sealed class AuthentikOidcTests
+[Category("Postgres")]
+public sealed class AuthentikOidcTests : PostgresApiTest
 {
     private const string Path = "/api/auth/authentik";
     private const string Issuer = "https://identity.example/application/o/nala/";
@@ -349,7 +350,7 @@ public sealed class AuthentikOidcTests
     ]);
 
     private static NalaApiFactory CreateFactory(Provider provider, TimeProvider? time = null) =>
-        new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        new NalaApiFactory(TestDatabase.ConnectionString)
         {
             Time = time,
             Settings = new Dictionary<string, string?>

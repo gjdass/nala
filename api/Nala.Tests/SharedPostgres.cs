@@ -2,10 +2,10 @@ using Testcontainers.PostgreSql;
 
 using Nala.Tests.Support;
 
-namespace Nala.Tests;
+namespace Nala.Tests.Postgres;
 
-/// <summary>Root-namespace setup fixture: one PostgreSQL server shared by the whole test run. Tests isolate themselves with a fresh database each.</summary>
-[SetUpFixture]
+/// <summary>Only the Postgres namespace starts a server. Ordinary cases share one migrated database.</summary>
+[SetUpFixture, NonParallelizable]
 public class SharedPostgres
 {
     private static PostgreSqlContainer? _container;
@@ -14,7 +14,11 @@ public class SharedPostgres
         _container ?? throw new InvalidOperationException("Shared PostgreSQL container is not started.");
 
     [OneTimeSetUp]
-    public async Task StartAsync() => _container = await PostgresContainer.StartAsync();
+    public async Task StartAsync()
+    {
+        _container = await PostgresContainer.StartAsync();
+        await TestDatabase.InitializeAsync();
+    }
 
     [OneTimeTearDown]
     public async Task StopAsync()

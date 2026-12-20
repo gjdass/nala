@@ -3,6 +3,7 @@ using System.Xml.Linq;
 namespace Nala.Tests;
 
 /// <summary>Guards the project dependency rules from api/CLAUDE.md.</summary>
+[Category("Unit")]
 public class ArchitectureTests
 {
     private static readonly string[] Infrastructure = ["Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Npgsql"];

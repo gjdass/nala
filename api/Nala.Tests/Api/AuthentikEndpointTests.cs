@@ -3,9 +3,10 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Api;
+namespace Nala.Tests.Postgres.Api;
 
-public sealed class AuthentikEndpointTests
+[Category("Postgres")]
+public sealed class AuthentikEndpointTests : PostgresApiTest
 {
     private const string Path = "/api/auth/authentik";
     private const string Password = "correct horse battery";
@@ -22,7 +23,7 @@ public sealed class AuthentikEndpointTests
     [Test]
     public async Task Linking_is_opt_in_and_requires_the_Nala_session()
     {
-        await using var off = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container));
+        await using var off = new NalaApiFactory(TestDatabase.ConnectionString);
         using var ordinary = off.Start();
         var ordinaryState = await ordinary.GetFromJsonAsync<JsonElement>("/api/auth/state");
         Assert.That(ordinaryState.TryGetProperty("authentikEnabled", out _), Is.False);
@@ -33,7 +34,7 @@ public sealed class AuthentikEndpointTests
             Assert.That(disabled.Headers.CacheControl?.NoStore, Is.True);
         }
 
-        await using var on = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container)) { Settings = Settings };
+        await using var on = new NalaApiFactory(TestDatabase.ConnectionString) { Settings = Settings };
         using var client = on.Start();
         var authState = await client.GetFromJsonAsync<JsonElement>("/api/auth/state");
         Assert.That(authState.GetProperty("authentikEnabled").GetBoolean(), Is.True);
@@ -44,7 +45,7 @@ public sealed class AuthentikEndpointTests
     [Test]
     public async Task Start_requires_antiforgery_and_a_valid_local_password()
     {
-        await using var factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container)) { Settings = Settings };
+        await using var factory = new NalaApiFactory(TestDatabase.ConnectionString) { Settings = Settings };
         using var bootstrap = factory.Start();
         using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
         using var setup = await client.PostAsJsonAsync("/api/auth/setup", new

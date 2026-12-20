@@ -5,6 +5,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class MemberServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 28, 20, 0, 0, TimeSpan.Zero);

@@ -16,8 +16,8 @@ public static class PostgresContainer
     }
 
     /// <summary>
-    /// Connection string to a fresh, not yet created database on the given server. Without pooling: every test has its own
-    /// database, and idle pooled connections to each of them would exhaust the shared server's connection limit.
+    /// Generate a disposable database name for the shared schema or an isolated migration.
+    /// Disable pooling so no idle sessions outlive the test server.
     /// </summary>
     public static string FreshDatabase(PostgreSqlContainer container) =>
         new NpgsqlConnectionStringBuilder(container.GetConnectionString())

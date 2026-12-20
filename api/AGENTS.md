@@ -41,5 +41,12 @@ Dependency rule: `Nala.Core` has no dependency on EF Core, ASP.NET or any infras
 
 ## Tests
 
-- Unit-test Core services using fake or mocked repositories.
-- The `Nala.Tests` project has a root NUnit setup fixture that starts PostgreSQL through Docker. A test filter still runs that fixture. Use an isolated unit-test runner that excludes the fixture, or report that the API unit tests could not be run independently. Run the mixed suite only on an explicit request from the user.
+Keep a single NUnit project. Give each fixture exactly one class-level category. Run `dotnet test --filter TestCategory=Unit` from `api/` for the unit suite. Narrow it with a quoted filter such as `'TestCategory=Unit&FullyQualifiedName~TrendRangeTests'`. No Docker, database connection string or API host is needed. See [all selections](../CONTRIBUTING.md#running-api-tests).
+
+- **Unit** covers rules and service behavior. Prefer real services with the [existing repository fakes](Nala.Tests/Support) or mocks at existing interfaces. Exercise input permutations here. Keep fixtures outside the Postgres namespace.
+- **Component** covers HTTP binding, status codes, JSON, cookies and authorization. Use a fresh [ComponentApiFactory](Nala.Tests/Support/ComponentApiFactory.cs) per case. It uses production routes with in-memory repositories. Use synthetic settings and replace external services. Keep a representative HTTP assertion for each contract.
+- **Postgres** covers provider queries, constraints, committed transactions, migrations and workflows requiring real storage. Use `Nala.Tests.Postgres.Sql` or `Nala.Tests.Postgres.Api`. [SharedPostgres](Nala.Tests/SharedPostgres.cs) owns the disposable server and shared schema. Keep these tests serial. In repository setup call `await TestDatabase.CreateAsync()` once and reuse the returned context factory. The helper resets the existing database. For API tests inherit `PostgresApiTest` and use `TestDatabase.ConnectionString` after reset. Seed only the mutable data the case needs. Never aim reset code at configured databases.
+- Reserve `TestDatabase.MigrateAsync` and fresh databases for migration or empty-schema checks. A test that stops its server must own it. Explain the exception in the fixture. Keep shared setup scoped to the Postgres namespace.
+- **Integration** covers other infrastructure such as SQLite and Mailpit. Scope resources to the fixtures that need them.
+
+The [local execution rules](../AGENTS.md#implementation-verification) still apply. Agents need explicit authorization for component tests, database or other integration tests and the full suite, including when a host runs in-process. CI runs every group.

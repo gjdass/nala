@@ -2,6 +2,7 @@ using Nala.Core.Trends;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class LocalDaysTests
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");

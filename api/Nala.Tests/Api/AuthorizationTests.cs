@@ -7,6 +7,7 @@ using Nala.Tests.Support;
 namespace Nala.Tests.Api;
 
 /// <summary>Every endpoint needs a session unless it is explicitly public.</summary>
+[Category("Component")]
 public class AuthorizationTests
 {
     private NalaApiFactory _factory = null!;
@@ -14,7 +15,7 @@ public class AuthorizationTests
     [SetUp]
     public void SetUp()
     {
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container));
+        _factory = new ComponentApiFactory();
         _factory.Start().Dispose();
     }
 

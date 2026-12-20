@@ -3,6 +3,7 @@ using Nala.Core.Users;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class PasswordResetEmailTests
 {
     private static User Ben(string language) => new()

@@ -4,6 +4,8 @@ namespace Nala.Tests.Support;
 
 public class FakeUserRepository : IUserRepository
 {
+    public Dictionary<Guid, string> Names { get; } = [];
+
     public List<User> Users { get; } = [];
 
     /// <summary>Simulates a unique index violation (e.g. a concurrent setup) on the next save.</summary>
@@ -23,6 +25,7 @@ public class FakeUserRepository : IUserRepository
         }
 
         Users.Add(user);
+        Names[user.Id] = user.DisplayName;
         return Task.CompletedTask;
     }
 
@@ -35,6 +38,7 @@ public class FakeUserRepository : IUserRepository
     public Task UpdateAsync(User user, CancellationToken cancellationToken = default)
     {
         Updates++;
+        Names[user.Id] = user.DisplayName;
         return Task.CompletedTask;
     }
 

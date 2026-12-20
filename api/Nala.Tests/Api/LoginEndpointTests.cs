@@ -1,14 +1,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Nala.Core.Auth;
-using Nala.Sql;
 using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class LoginEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -22,7 +21,7 @@ public class LoginEndpointTests
     {
         // Real "now": the test client's cookie container drops cookies whose expiry is in the real past.
         _time = new FixedTimeProvider(DateTimeOffset.UtcNow);
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container)) { Time = _time };
+        _factory = new ComponentApiFactory() { Time = _time };
         _client = _factory.Start();
 
         // The admin, then a fresh client with no session.
@@ -54,12 +53,7 @@ public class LoginEndpointTests
     private static string SessionCookie(HttpResponseMessage response) =>
         response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("nala.session="));
 
-    private async Task<int> SessionCountAsync()
-    {
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<NalaDbContext>();
-        return await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM sessions").SingleAsync();
-    }
+    private int SessionCount() => _factory.Services.GetRequiredService<FakeSessionRepository>().Sessions.Count;
 
     [Test]
     public async Task Login_sets_a_secure_httponly_samesite_cookie_and_returns_the_user()
@@ -190,10 +184,10 @@ public class LoginEndpointTests
     [Test]
     public async Task Setup_and_login_each_start_a_server_side_session()
     {
-        Assert.That(await SessionCountAsync(), Is.EqualTo(1), "setup");
+        Assert.That(SessionCount(), Is.EqualTo(1), "setup");
 
         await LoginAsync(_client);
 
-        Assert.That(await SessionCountAsync(), Is.EqualTo(2));
+        Assert.That(SessionCount(), Is.EqualTo(2));
     }
 }

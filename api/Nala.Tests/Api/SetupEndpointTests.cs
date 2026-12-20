@@ -1,13 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Nala.Sql;
 using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class SetupEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -18,7 +16,7 @@ public class SetupEndpointTests
     [SetUp]
     public void SetUp()
     {
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container));
+        _factory = new ComponentApiFactory();
         _client = _factory.Start();
     }
 
@@ -126,25 +124,9 @@ public class SetupEndpointTests
     }
 
     [Test]
-    public async Task Password_never_stored_or_logged()
-    {
-        await _client.PostAsJsonAsync("/api/auth/setup", Setup());
-
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<NalaDbContext>();
-        var stored = await db.Database
-            .SqlQueryRaw<string>("SELECT password_hash AS \"Value\" FROM users")
-            .SingleAsync();
-
-        Assert.That(stored, Is.Not.Empty.And.Not.Contains(Password));
-        Assert.That(_factory.Logs, Is.Not.Empty);
-        Assert.That(_factory.Logs, Has.None.Contains(Password));
-    }
-
-    [Test]
     public async Task Cookie_is_secure_even_over_http_outside_development()
     {
-        await using var production = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container), "Production");
+        await using var production = new ComponentApiFactory("Production");
         using var client = production.Start(new Uri("http://localhost"));
 
         var response = await client.PostAsJsonAsync("/api/auth/setup", Setup());
