@@ -42,4 +42,6 @@ GitHub can change status on assignment or PR activity. Verify the status after e
 
 Ask Codex to help refine an idea or write a specification. When you want implementation to begin, name the issue explicitly. That request includes pushing the branch and opening or updating its draft PR unless you explicitly request local-only work. Moving an issue to Todo does not start work. The [agent instructions](AGENTS.md#development-workflow) explain when Codex needs approval to proceed.
 
-Agents must verify issue status and approval, obtain plan approval and run only relevant isolated unit tests. No other tests or infrastructure without a separate explicit request for the specific work. Review CI triggers before publishing. The repository PR workflow includes Docker-backed tests. Use `[skip ci]` for documentation-only migration commits and when required to avoid an unauthorized CI run.
+Agents must verify issue status and approval and obtain plan approval. When running checks locally, agents may run only relevant isolated unit tests unless the maintainer explicitly requests other tests or infrastructure.
+
+Review CI triggers before publishing. Local restrictions do not apply to GitHub Actions. Let the configured PR workflow run, including its Docker-backed tests. Use `[skip ci]` only for documentation-only migration commits.
