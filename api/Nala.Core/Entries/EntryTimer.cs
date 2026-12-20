@@ -128,10 +128,6 @@ public class EntryTimer<T, TEntry>(
         return await UpdatedAsync(entry, cancellationToken);
     }
 
-    /// <summary>The live entries of the babies of the caller's families, oldest start first.</summary>
-    public async Task<IReadOnlyList<TEntry>> ListLiveAsync(User user, CancellationToken cancellationToken = default) =>
-        await entries.ListLiveAsync(await access.BabyIdsAsync(user, cancellationToken), cancellationToken);
-
     private static TimerResult<TEntry>.Invalid InvalidAt() => new(new Dictionary<string, string> { ["at"] = "invalid" });
 
     private async Task<TimerResult<TEntry>> UpdatedAsync(T entry, CancellationToken cancellationToken) =>

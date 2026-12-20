@@ -2,8 +2,7 @@ using Nala.Core.Babies;
 
 namespace Nala.Tests.Support;
 
-/// <summary>Lists through the given family repository's memberships, like the real join; without one, every baby.</summary>
-public class FakeBabyRepository(FakeFamilyRepository? families = null) : IBabyRepository
+public class FakeBabyRepository(FakeFamilyRepository families) : IBabyRepository
 {
     public List<Baby> Babies { get; } = [];
 
@@ -13,15 +12,42 @@ public class FakeBabyRepository(FakeFamilyRepository? families = null) : IBabyRe
         return Task.CompletedTask;
     }
 
+    private int _babyReads;
+    public int AccessReads => _babyReads + families.RoleReads;
+    public int IdReads { get; private set; }
+    public bool FailIdLookup { get; set; }
+
+    private IEnumerable<Baby> ForUser(Guid userId) =>
+        Babies.Where(b => families.Memberships.Any(m => m.FamilyId == b.FamilyId && m.UserId == userId));
+
     public Task<IReadOnlyList<Baby>> ListForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<Baby>>(Babies
-            .Where(b => families is null || families.Memberships.Any(m => m.FamilyId == b.FamilyId && m.UserId == userId))
+        Task.FromResult<IReadOnlyList<Baby>>(ForUser(userId)
             .OrderBy(b => b.BirthDate)
             .ThenBy(b => b.CreatedAt)
             .ToList());
 
-    public Task<Baby?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Babies.SingleOrDefault(b => b.Id == id));
+    public Task<IReadOnlyList<Guid>> ListIdsForUserAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        IdReads++;
+        if (FailIdLookup)
+        {
+            throw new InvalidOperationException("Baby lookup failed");
+        }
+
+        return Task.FromResult<IReadOnlyList<Guid>>(ForUser(userId).Select(b => b.Id).ToList());
+    }
+
+    public Task<bool> IsAccessibleAsync(Guid userId, Guid babyId, CancellationToken cancellationToken = default)
+    {
+        _babyReads++;
+        return Task.FromResult(ForUser(userId).Any(b => b.Id == babyId));
+    }
+
+    public Task<Baby?> GetAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        _babyReads++;
+        return Task.FromResult(Babies.SingleOrDefault(b => b.Id == id));
+    }
 
     public Task UpdateAsync(Baby baby, CancellationToken cancellationToken = default) => Task.CompletedTask;
 

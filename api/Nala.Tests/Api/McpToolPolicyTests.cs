@@ -78,6 +78,10 @@ public partial class McpAuthorizationTests
             return await original.GetAsync(id, cancellationToken);
         }
 
+        public Task<IReadOnlyList<Guid>> ListIdsForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
+            original.ListIdsForUserAsync(userId, cancellationToken);
+        public Task<bool> IsAccessibleAsync(Guid userId, Guid babyId, CancellationToken cancellationToken = default) =>
+            original.IsAccessibleAsync(userId, babyId, cancellationToken);
         public Task AddAsync(Baby baby, CancellationToken cancellationToken = default) => original.AddAsync(baby, cancellationToken);
         public Task DeleteAsync(Baby baby, CancellationToken cancellationToken = default) => original.DeleteAsync(baby, cancellationToken);
         public Task UpdateAsync(Baby baby, CancellationToken cancellationToken = default) => original.UpdateAsync(baby, cancellationToken);

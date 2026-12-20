@@ -163,10 +163,6 @@ public class PumpService(IPumpRepository pumps, FamilyAccess access, TimeProvide
     public Task<TimerResult<PumpEntry>> StopAsync(User actor, Guid id, DateTimeOffset? at, CancellationToken cancellationToken = default) =>
         _timer.StopAsync(actor, id, at, cancellationToken);
 
-    /// <summary>The live sessions of the babies of the caller's families, oldest start first.</summary>
-    public Task<IReadOnlyList<PumpEntry>> ListLiveAsync(User user, CancellationToken cancellationToken = default) =>
-        _timer.ListLiveAsync(user, cancellationToken);
-
     /// <summary>Call only on validated input.</summary>
     private static void Apply(Pump pump, PumpInput input, User actor, DateTimeOffset now)
     {

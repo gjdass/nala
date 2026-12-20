@@ -219,7 +219,10 @@ public class HealthEntryServiceTests
             await CreateAsync(_anna, HealthEntry(minutesAgo: i * 100));
         }
 
+        var accessReads = _babies.AccessReads;
         var first = (ListHealthEntriesResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2);
+        Assert.That(_babies.AccessReads - accessReads, Is.EqualTo(1));
+        Assert.That(_healthEntries.ListReads, Is.EqualTo(1));
         var second = (ListHealthEntriesResult.Page)await _service.ListAsync(_anna, _lea.Id, first.Next, 2);
         var last = (ListHealthEntriesResult.Page)await _service.ListAsync(_anna, _lea.Id, second.Next, 2);
 
@@ -286,6 +289,7 @@ public class HealthEntryServiceTests
 
         Assert.That(await _service.CreateAsync(_carl, Guid.NewGuid(), _lea.Id, HealthEntry()), Is.TypeOf<CreateHealthEntryResult.BabyNotFound>());
         Assert.That(await _service.ListAsync(_carl, _lea.Id, null, null), Is.TypeOf<ListHealthEntriesResult.BabyNotFound>());
+        Assert.That(_healthEntries.ListReads, Is.Zero);
         Assert.That(await _service.RecentAsync(_carl, _lea.Id), Is.TypeOf<RecentMedicinesResult.BabyNotFound>());
         Assert.That(await _service.GetAsync(_carl, id), Is.Null);
         Assert.That(await _service.UpdateAsync(_carl, id, HealthEntry(notes: "theirs")), Is.TypeOf<UpdateHealthEntryResult.NotFound>());

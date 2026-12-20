@@ -24,8 +24,13 @@ public class FakeFamilyRepository(FakeUserRepository? users = null) : IFamilyRep
     public Task<Family?> GetAsync(Guid familyId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Families.SingleOrDefault(f => f.Id == familyId));
 
-    public Task<FamilyRole?> GetRoleAsync(Guid familyId, Guid userId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Memberships.SingleOrDefault(m => m.FamilyId == familyId && m.UserId == userId)?.Role);
+    public int RoleReads { get; private set; }
+
+    public Task<FamilyRole?> GetRoleAsync(Guid familyId, Guid userId, CancellationToken cancellationToken = default)
+    {
+        RoleReads++;
+        return Task.FromResult(Memberships.SingleOrDefault(m => m.FamilyId == familyId && m.UserId == userId)?.Role);
+    }
 
     public Task<Family?> RenameAsync(Guid familyId, string name, CancellationToken cancellationToken = default)
     {

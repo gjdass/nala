@@ -186,7 +186,10 @@ public class PumpServiceTests
             await CreateAsync(_anna, Pump(startMinutesAgo: i * 100, endMinutesAgo: i * 100 - 20));
         }
 
+        var accessReads = _babies.AccessReads;
         var first = (ListPumpsResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2);
+        Assert.That(_babies.AccessReads - accessReads, Is.EqualTo(1));
+        Assert.That(_pumps.ListReads, Is.EqualTo(1));
         var second = (ListPumpsResult.Page)await _service.ListAsync(_anna, _lea.Id, first.Next, 2);
         var last = (ListPumpsResult.Page)await _service.ListAsync(_anna, _lea.Id, second.Next, 2);
 
@@ -468,19 +471,6 @@ public class PumpServiceTests
     }
 
     [Test]
-    public async Task Live_sessions_of_every_baby_are_listed_oldest_first()
-    {
-        var recent = await StartLiveAsync(minutesAgo: 10);
-        var tomId = Guid.NewGuid();
-        await StartAsync(tomId, Now.AddMinutes(-50), baby: NewBaby("Tom"));
-        await CreateAsync(_anna, Pump());
-
-        var live = await _service.ListLiveAsync(_anna);
-
-        Assert.That(live.Select(e => e.Pump.Id), Is.EqualTo(new[] { tomId, recent.Id }));
-    }
-
-    [Test]
     public async Task Another_family_reaches_neither_the_baby_nor_its_sessions()
     {
         var stopped = await CreateAsync(_anna, Pump(notes: "ours"));
@@ -490,6 +480,7 @@ public class PumpServiceTests
 
         Assert.That(await _service.CreateAsync(_carl, Guid.NewGuid(), _lea.Id, Pump()), Is.TypeOf<CreatePumpResult.BabyNotFound>());
         Assert.That(await _service.ListAsync(_carl, _lea.Id, null, null), Is.TypeOf<ListPumpsResult.BabyNotFound>());
+        Assert.That(_pumps.ListReads, Is.Zero);
         Assert.That(await _service.StartAsync(_carl, Guid.NewGuid(), _lea.Id, Now), Is.TypeOf<PumpTimerResult.BabyNotFound>());
         Assert.That(await _service.GetAsync(_carl, id), Is.Null);
         Assert.That(await _service.UpdateAsync(_carl, id, Pump(notes: "theirs")), Is.TypeOf<UpdatePumpResult.NotFound>());
@@ -505,17 +496,5 @@ public class PumpServiceTests
             Assert.That(_pumps.Pumps.Single(e => e.Id == id).EndTime, Is.Not.Null);
             Assert.That(_pumps.Pumps.Single(e => e.Id == liveId).EndTime, Is.Null);
         });
-    }
-
-    [Test]
-    public async Task Live_sessions_are_only_those_of_the_callers_families()
-    {
-        var ours = Guid.NewGuid();
-        var theirs = Guid.NewGuid();
-        await _service.StartAsync(_anna, ours, _lea.Id, Now.AddMinutes(-5));
-        await _service.StartAsync(_carl, theirs, _max.Id, Now.AddMinutes(-3));
-
-        Assert.That((await _service.ListLiveAsync(_anna)).Select(e => e.Pump.Id), Is.EqualTo(new[] { ours }));
-        Assert.That((await _service.ListLiveAsync(_carl)).Select(e => e.Pump.Id), Is.EqualTo(new[] { theirs }));
     }
 }

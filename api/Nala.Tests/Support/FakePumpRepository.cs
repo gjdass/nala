@@ -30,8 +30,12 @@ public class FakePumpRepository : IPumpRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<PumpEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
-        Task.FromResult<IReadOnlyList<PumpEntry>>(Pumps
+    public int ListReads { get; private set; }
+
+    public Task<IReadOnlyList<PumpEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
+    {
+        ListReads++;
+        return Task.FromResult<IReadOnlyList<PumpEntry>>(Pumps
             .Where(p => p.BabyId == babyId)
             .Where(p => (range?.From is null || p.StartTime >= range.From) && (range?.To is null || p.StartTime < range.To))
             .Where(p => after is null || p.StartTime < after.StartTime || (p.StartTime == after.StartTime && p.Id.CompareTo(after.Id) < 0))
@@ -40,6 +44,7 @@ public class FakePumpRepository : IPumpRepository
             .Take(limit)
             .Select(ToEntry)
             .ToList());
+    }
 
     public Task<IReadOnlyList<Pump>> ListStartingInAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null) =>
         Task.FromResult<IReadOnlyList<Pump>>(Pumps.Where(p => p.BabyId == babyId && p.StartTime >= from && p.StartTime < to).Take(maxRows ?? int.MaxValue).ToList());
@@ -47,8 +52,13 @@ public class FakePumpRepository : IPumpRepository
     public Task<PumpEntry?> GetLiveAsync(Guid babyId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Live().Where(p => p.BabyId == babyId).Select(ToEntry).FirstOrDefault());
 
-    public Task<IReadOnlyList<PumpEntry>> ListLiveAsync(IReadOnlyCollection<Guid> babyIds, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<PumpEntry>>(Live().Where(p => babyIds.Contains(p.BabyId)).Select(ToEntry).ToList());
+    public int LiveReads { get; private set; }
+
+    public Task<IReadOnlyList<PumpEntry>> ListLiveAsync(IReadOnlyCollection<Guid> babyIds, CancellationToken cancellationToken = default)
+    {
+        LiveReads++;
+        return Task.FromResult<IReadOnlyList<PumpEntry>>(Live().Where(p => babyIds.Contains(p.BabyId)).Select(ToEntry).ToList());
+    }
 
     private IEnumerable<Pump> Live() => Pumps.Where(p => p.EndTime is null).OrderBy(p => p.StartTime).ThenBy(p => p.Id);
 

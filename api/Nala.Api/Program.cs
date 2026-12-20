@@ -18,6 +18,7 @@ using Nala.Api.Live;
 using Nala.Api.Members;
 using Nala.Api.Sections;
 using Nala.Api.Trends;
+using Nala.Core.Entries;
 using Nala.Sql;
 using Nala.Sql.Auth;
 
@@ -39,6 +40,7 @@ builder.Services.AddNalaFeeds();
 builder.Services.AddNalaSleeps();
 builder.Services.AddNalaDiapers();
 builder.Services.AddNalaPumps();
+builder.Services.AddScoped<LiveService>();
 builder.Services.AddNalaGrowthEntries();
 builder.Services.AddNalaHealthEntries();
 builder.Services.AddNalaInvitations();

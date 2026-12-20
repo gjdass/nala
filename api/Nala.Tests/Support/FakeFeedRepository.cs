@@ -30,8 +30,12 @@ public class FakeFeedRepository : IFeedRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
-        Task.FromResult<IReadOnlyList<FeedEntry>>(Feeds
+    public int ListReads { get; private set; }
+
+    public Task<IReadOnlyList<FeedEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
+    {
+        ListReads++;
+        return Task.FromResult<IReadOnlyList<FeedEntry>>(Feeds
             .Where(f => f.BabyId == babyId)
             .Where(f => (range?.From is null || f.StartTime >= range.From) && (range?.To is null || f.StartTime < range.To))
             .Where(f => after is null || f.StartTime < after.StartTime || (f.StartTime == after.StartTime && f.Id.CompareTo(after.Id) < 0))
@@ -40,6 +44,7 @@ public class FakeFeedRepository : IFeedRepository
             .Take(limit)
             .Select(ToEntry)
             .ToList());
+    }
 
     public Task<BottleDefaults> GetBottleDefaultsAsync(Guid babyId, CancellationToken cancellationToken = default)
     {
@@ -57,13 +62,18 @@ public class FakeFeedRepository : IFeedRepository
     public Task<BreastSide?> GetLastBreastSideAsync(Guid babyId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Breastfeeds(babyId).Where(f => f.EndTime is not null).Select(Breastfeed.EndedOnSide).FirstOrDefault());
 
+    public int LiveReads { get; private set; }
+
     public Task<IReadOnlyList<FeedEntry>> ListInProgressBreastfeedsAsync(
-        IReadOnlyCollection<Guid> babyIds, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<FeedEntry>>(Feeds
+        IReadOnlyCollection<Guid> babyIds, CancellationToken cancellationToken = default)
+    {
+        LiveReads++;
+        return Task.FromResult<IReadOnlyList<FeedEntry>>(Feeds
             .Where(f => f.Kind == FeedKind.Breastfeed && f.EndTime is null && babyIds.Contains(f.BabyId))
             .OrderBy(f => f.StartTime)
             .Select(ToEntry)
             .ToList());
+    }
 
     private IEnumerable<Feed> Breastfeeds(Guid babyId) =>
         Feeds.Where(f => f.BabyId == babyId && f.Kind == FeedKind.Breastfeed).OrderByDescending(f => f.StartTime);

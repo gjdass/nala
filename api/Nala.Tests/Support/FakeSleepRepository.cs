@@ -30,8 +30,12 @@ public class FakeSleepRepository : ISleepRepository
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
-        Task.FromResult<IReadOnlyList<SleepEntry>>(Sleeps
+    public int ListReads { get; private set; }
+
+    public Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
+    {
+        ListReads++;
+        return Task.FromResult<IReadOnlyList<SleepEntry>>(Sleeps
             .Where(s => s.BabyId == babyId)
             .Where(s => (range?.From is null || s.StartTime >= range.From) && (range?.To is null || s.StartTime < range.To))
             .Where(s => after is null || s.StartTime < after.StartTime || (s.StartTime == after.StartTime && s.Id.CompareTo(after.Id) < 0))
@@ -40,6 +44,7 @@ public class FakeSleepRepository : ISleepRepository
             .Take(limit)
             .Select(ToEntry)
             .ToList());
+    }
 
     public Task<IReadOnlyList<Sleep>> ListOverlappingAsync(Guid babyId, DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken = default, int? maxRows = null) =>
         Task.FromResult<IReadOnlyList<Sleep>>(Sleeps
@@ -50,8 +55,13 @@ public class FakeSleepRepository : ISleepRepository
     public Task<SleepEntry?> GetLiveAsync(Guid babyId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Live().Where(s => s.BabyId == babyId).Select(ToEntry).FirstOrDefault());
 
-    public Task<IReadOnlyList<SleepEntry>> ListLiveAsync(IReadOnlyCollection<Guid> babyIds, CancellationToken cancellationToken = default) =>
-        Task.FromResult<IReadOnlyList<SleepEntry>>(Live().Where(s => babyIds.Contains(s.BabyId)).Select(ToEntry).ToList());
+    public int LiveReads { get; private set; }
+
+    public Task<IReadOnlyList<SleepEntry>> ListLiveAsync(IReadOnlyCollection<Guid> babyIds, CancellationToken cancellationToken = default)
+    {
+        LiveReads++;
+        return Task.FromResult<IReadOnlyList<SleepEntry>>(Live().Where(s => babyIds.Contains(s.BabyId)).Select(ToEntry).ToList());
+    }
 
     private IEnumerable<Sleep> Live() => Sleeps.Where(s => s.EndTime is null).OrderBy(s => s.StartTime).ThenBy(s => s.Id);
 

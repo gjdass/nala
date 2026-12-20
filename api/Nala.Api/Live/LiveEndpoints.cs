@@ -2,9 +2,7 @@ using Nala.Api.Auth;
 using Nala.Api.Feeds;
 using Nala.Api.Pumps;
 using Nala.Api.Sleeps;
-using Nala.Core.Feeds;
-using Nala.Core.Pumps;
-using Nala.Core.Sleeps;
+using Nala.Core.Entries;
 
 namespace Nala.Api.Live;
 
@@ -21,12 +19,12 @@ public static class LiveEndpoints
     }
 
     private static async Task<IResult> LiveAsync(
-        FeedService feeds, SleepService sleeps, PumpService pumps, HttpContext context, CancellationToken cancellationToken)
+        LiveService live, HttpContext context, CancellationToken cancellationToken)
     {
-        var user = AuthEndpoints.CurrentUser(context)!;
+        var entries = await live.ListAsync(AuthEndpoints.CurrentUser(context)!, cancellationToken);
         return Results.Ok(new LiveResponse(
-            (await feeds.ListInProgressBreastfeedsAsync(user, cancellationToken)).Select(FeedEndpoints.ToResponse),
-            (await sleeps.ListLiveAsync(user, cancellationToken)).Select(SleepEndpoints.ToResponse),
-            (await pumps.ListLiveAsync(user, cancellationToken)).Select(PumpEndpoints.ToResponse)));
+            entries.Feeds.Select(FeedEndpoints.ToResponse),
+            entries.Sleeps.Select(SleepEndpoints.ToResponse),
+            entries.Pumps.Select(PumpEndpoints.ToResponse)));
     }
 }
