@@ -53,7 +53,7 @@ Use the [handbook](docs/README.md) for current behavior and [GitHub Issues](http
 
 ### Implementation verification
 
-The following test and infrastructure restrictions apply to checks agents run locally. GitHub Actions runs the configured PR workflow, including Docker-backed tests, without separate approval.
+The following test and infrastructure restrictions apply to checks agents run locally. The configured GitHub Actions workflow, including Docker-backed tests, needs no separate approval.
 
 - Agents add and run only relevant unit tests during implementation. Use in-process fakes or mocks for external dependencies. Verify that the runner and its setup hooks can execute without starting infrastructure.
 - Run the affected unit tests once on the final change. Reuse passing results for unchanged inputs. If a unit test cannot run independently, report that limitation and finish the available checks.
@@ -66,7 +66,7 @@ The following test and infrastructure restrictions apply to checks agents run lo
 A maintainer request to implement a specific issue includes pushing the topic branch and opening one draft PR for that issue unless the maintainer explicitly requests local-only work. Preserve this scope across session handoffs. For review feedback, update the existing PR.
 
 1. Commit on the topic branch. For local-only work, report the handoff in chat and leave the issue In progress.
-2. Check CI triggers before publishing. Leave GitHub Actions enabled for PRs. Use `[skip ci]` only for documentation-only migration commits.
+2. Check CI triggers and the full PR diff before each push. For documentation-only PRs, including Markdown rules and templates, use `[skip ci]` on every commit and in the merge commit message. Run normal CI whenever the PR includes code, tests, configuration or infrastructure changes, even if the latest commit only edits documentation.
 3. Push and open or update the draft PR against `master`. Include `Refs #N`, link any parent and map acceptance criteria to verification results, skipped checks, risks and outstanding gates in the PR.
 4. Verify the base on GitHub. Link the PR in the executable issue, then set and verify its native In review status. Stop after one slice.
 

@@ -44,4 +44,7 @@ Ask Codex to help refine an idea or write a specification. When you want impleme
 
 Agents must verify issue status and approval and obtain plan approval. When running checks locally, agents may run only relevant isolated unit tests unless the maintainer explicitly requests other tests or infrastructure.
 
-Review CI triggers before publishing. Local restrictions do not apply to GitHub Actions. Let the configured PR workflow run, including its Docker-backed tests. Use `[skip ci]` only for documentation-only migration commits.
+Local testing restrictions do not apply to GitHub Actions. Review CI triggers and the full PR diff before each push.
+
+- For documentation-only PRs, including Markdown rules and templates, review the diff, links and consistency. Use `[skip ci]` on every commit and in the merge commit message.
+- For PRs that change code, tests, configuration or infrastructure, run normal CI, including Docker-backed tests. This includes mixed PRs even when the latest commit only edits documentation.
