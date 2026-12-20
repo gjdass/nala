@@ -34,7 +34,8 @@ Use the [handbook](docs/README.md) for current behavior and [GitHub Issues](http
 
 - The maintainer chooses the issue. Start or resume implementation only when asked to work on that specific issue. A request to discuss or specify a change authorizes only that work. If the target is unclear, ask which issue to work on.
 - Use GitHub CLI or API to check the requested issue, its approved scope, assignees, relevant parent, dependencies and active PRs. If blocked or already claimed by someone else, report the conflict and wait for direction.
-- When implementation is authorized, confirm assignment and move the issue to In progress. Verify the assignee and native status after changes. Record progress and blockers on the issue. Stop on conflicts or partial updates.
+- When implementation is authorized, confirm assignment and move the issue to In progress. Verify the assignee and native status after changes. Use assignment and native status for routine progress. Record decisions and blockers on the issue. Stop on conflicts or partial updates.
+- Keep issue bodies and comments focused on the technical specification, acceptance criteria, dependencies, decisions, blockers, release conditions and PR link. Put test commands, counts, results, logs and verification details in the PR. Keep local commit hashes and work logs out of issues.
 
 ### Specifying changes
 
@@ -60,9 +61,16 @@ Use the [handbook](docs/README.md) for current behavior and [GitHub Issues](http
 
 ### Completion
 
-Commit on the topic branch. With publication authority, check CI triggers before pushing and opening or updating a draft PR. Avoid unauthorized infrastructure runs. Use `[skip ci]` for documentation-only migration commits. Before handing off, verify the PR base on GitHub is `master`. Link the PR and executable issue, reference the parent, record checks and outstanding gates, then set and verify the native In review status. Otherwise report the local handoff. Stop after one slice.
+A maintainer request to implement a specific issue includes pushing the topic branch and opening one draft PR for that issue unless the maintainer explicitly requests local-only work. Preserve this scope across session handoffs. For review feedback, update the existing PR.
 
-Check each verified criterion on the issue and its parent as evidence becomes available. Link the evidence and preserve unrelated text. Leave partial criteria unchecked and uncheck regressions with a reason. For implementation, first fetch `origin/master` after merge and verify the intended changes there. Verify completion before closing and confirm the closed state and Done status afterward. Any other disposition requires explicit maintainer approval. Check all children before resolving a parent. Record the reason for approved Not planned or Duplicate outcomes and link the canonical issue for duplicates.
+1. Commit on the topic branch. For local-only work, report the handoff in chat and leave the issue In progress.
+2. Check CI triggers before publishing. Avoid unauthorized infrastructure runs. Use `[skip ci]` for documentation-only migration commits and when required to avoid an unauthorized CI run.
+3. Push and open or update the draft PR against `master`. Include `Refs #N`, link any parent and map acceptance criteria to verification results, skipped checks, risks and outstanding gates in the PR.
+4. Verify the base on GitHub. Link the PR in the executable issue, then set and verify its native In review status. Stop after one slice.
+
+After merge, fetch `origin/master` and verify the intended changes there before checking implementation criteria on the issue or its parent. Link the merged PR as evidence. Preserve unrelated text, leave partial criteria unchecked and uncheck regressions with a reason.
+
+Verify completion before closing and confirm the closed state and Done status afterward. Any other disposition requires explicit maintainer approval. Check all children before resolving a parent. Record the reason for approved Not planned or Duplicate outcomes and link the canonical issue for duplicates.
 
 ### Release qualification
 

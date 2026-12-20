@@ -14,7 +14,9 @@ Small changes can stay in one issue. Break larger changes into approved vertical
 
 ## Issue lifecycle
 
-Record the agreed behavior, technical decisions and acceptance criteria on the issue. Use its native status to show progress.
+Keep issue bodies and comments focused on the problem, technical specification, decisions, dependencies, blockers, acceptance criteria and release conditions. Describe how to recognize success. Use assignment and native status to show progress and link the implementation PR for review.
+
+Put verification details, including test commands, counts, results and logs, in the PR. Keep local commit hashes and routine work updates out of issues.
 
 | Status | When to use it |
 | --- | --- |
@@ -33,11 +35,11 @@ GitHub can change status on assignment or PR activity. Verify the status after e
 ## Submit for review
 
 - Follow the [shared development workflow](AGENTS.md#development-workflow) and relevant [API](api/AGENTS.md) or [web](web/AGENTS.md) instructions. For behavior changes start with a failing unit test and make the smallest change that passes. Reconcile the current handbook in the same PR. For documentation alone review the diff, links and consistency.
-- Open a draft PR against `master`. Reference the executable issue with `Refs #N`, link any parent and explain the criteria covered, checks performed, remaining risks and operator gates. Link the PR back on the issue and move it to In review or ask the maintainer to do so.
-- Check boxes on the issue and its parent as each criterion is verified. Link evidence, preserve other text and leave partial items unchecked. Uncheck regressions and explain why. Verify merged work on `origin/master` before checking implementation criteria. Confirm all criteria and children before closing as completed and verifying Done. With explicit maintainer approval, record a reason for Not planned or link the canonical issue for Duplicate. Keep release evidence separate from implementation.
+- Open one draft PR per executable issue directly against `master`. Update that PR for review feedback. Reference the executable issue with `Refs #N`, link any parent and explain the criteria covered, checks performed, remaining risks and operator gates. Link the PR back on the issue and move it to In review or ask the maintainer to do so.
+- After merge, fetch and verify the changes on `origin/master` before checking implementation criteria on the issue and its parent. Link the merged PR as evidence, preserve other text and leave partial items unchecked. Uncheck regressions and explain why. Confirm all criteria and children before closing as completed and verifying Done. With explicit maintainer approval, record a reason for Not planned or link the canonical issue for Duplicate. Keep release evidence separate from implementation.
 
 ## Optional agent assistance
 
-Ask Codex to help refine an idea or write a specification. When you want implementation to begin, name the issue explicitly. Moving an issue to Todo does not start work. The [agent instructions](AGENTS.md#development-workflow) explain when Codex needs approval to proceed.
+Ask Codex to help refine an idea or write a specification. When you want implementation to begin, name the issue explicitly. That request includes pushing the branch and opening or updating its draft PR unless you explicitly request local-only work. Moving an issue to Todo does not start work. The [agent instructions](AGENTS.md#development-workflow) explain when Codex needs approval to proceed.
 
-Agents must verify issue status and approval, obtain plan approval and run only relevant isolated unit tests. No other tests or infrastructure without a separate explicit request for the specific work. Review CI triggers before publishing. The repository PR workflow includes Docker-backed tests. Documentation-only migration commits use `[skip ci]`.
+Agents must verify issue status and approval, obtain plan approval and run only relevant isolated unit tests. No other tests or infrastructure without a separate explicit request for the specific work. Review CI triggers before publishing. The repository PR workflow includes Docker-backed tests. Use `[skip ci]` for documentation-only migration commits and when required to avoid an unauthorized CI run.
