@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Nala.Sql;
 
 namespace Nala.Tests.Support;
 
@@ -40,6 +41,7 @@ public class NalaApiFactory(string? connectionString, string environment = "Deve
             Environment.SetEnvironmentVariable(ConnectionStringVariable, connectionString);
             try
             {
+                using var timing = TestTimings.Measure("API startup");
                 return CreateClient(new WebApplicationFactoryClientOptions
                 {
                     BaseAddress = baseAddress ?? new Uri("https://localhost"),
@@ -55,6 +57,7 @@ public class NalaApiFactory(string? connectionString, string environment = "Deve
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment(environment);
+        builder.ConfigureTestServices(services => services.ConfigureDbContext<NalaDbContext>(TestTimings.ObserveSql));
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);

@@ -29,8 +29,20 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       - run: dotnet restore
       - run: dotnet build --no-restore
+      - run: python3 -B -m unittest discover -s ../tests/ci
       # Testcontainers starts PostgreSQL through the runner's Docker.
-      - run: dotnet test --no-build
+      - name: Run dotnet test --no-build
+        run: |
+          export NALA_TEST_TIMINGS="$RUNNER_TEMP/phases.tsv"
+          start=$(date +%s%3N)
+          status=0
+          dotnet test --no-build --logger "trx;LogFileName=tests.trx" --results-directory "$RUNNER_TEMP" || status=$?
+          echo "$(( $(date +%s%3N) - start ))" > "$RUNNER_TEMP/wall"
+          exit "$status"
+      - name: Summarize API test timings
+        if: always()
+        shell: bash
+        run: python3 ../tests/ci/timings.py "$RUNNER_TEMP" | tee -a "$GITHUB_STEP_SUMMARY"
 
   web:
     name: Web build & test

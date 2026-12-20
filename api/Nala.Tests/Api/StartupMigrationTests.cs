@@ -10,7 +10,7 @@ public class StartupMigrationTests
     [Test]
     public async Task Pending_migrations_are_applied_at_startup()
     {
-        await using var factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container));
+        await using var factory = new NalaApiFactory(PostgresContainer.UncreatedDatabase(SharedPostgres.Container));
         factory.Start();
 
         using var scope = factory.Services.CreateScope();

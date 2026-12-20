@@ -24,7 +24,7 @@ public class MigrationTests
     [Test]
     public async Task IntegrationUpgradePreservesExistingData()
     {
-        var context = await TestDatabase.CreateAsync("20261010223223_RemoveUserDisabled");
+        var context = await TestDatabase.MigrateFromEmptyAsync("20261010223223_RemoveUserDisabled");
         var caregiver = Guid.NewGuid();
         var family = Guid.NewGuid();
         var baby = Guid.NewGuid();
@@ -181,7 +181,7 @@ public class MigrationTests
     [Test]
     public async Task Paused_breastfeeds_get_their_end_time_from_their_last_segment()
     {
-        var context = await TestDatabase.CreateAsync("20260930161049_AddBreastfeedSegments");
+        var context = await TestDatabase.MigrateFromEmptyAsync("20260930161049_AddBreastfeedSegments");
         var user = await SeedUserAsync(context, "anna@mail.com", "Anna", isAdmin: true);
         var baby = await InsertBabyAsync(context, user);
 
@@ -243,7 +243,7 @@ public class MigrationTests
     [Test]
     public async Task Medications_table_becomes_health_entries_and_keeps_its_rows()
     {
-        var context = await TestDatabase.CreateAsync("20261004141748_AddMedications");
+        var context = await TestDatabase.MigrateFromEmptyAsync("20261004141748_AddMedications");
         var (user, baby) = await SeedUserAndBabyAsync(context);
         var first = Guid.NewGuid();
         var second = Guid.NewGuid();
@@ -299,7 +299,7 @@ public class MigrationTests
     [Test]
     public async Task Medication_section_preferences_become_health()
     {
-        var context = await TestDatabase.CreateAsync("20261004141748_AddMedications");
+        var context = await TestDatabase.MigrateFromEmptyAsync("20261004141748_AddMedications");
         var (anna, _) = await SeedUserAndBabyAsync(context);
         var ben = await SeedUserAsync(context, "ben@mail.com", "Ben");
         await using (var db = context())
@@ -331,7 +331,7 @@ public class MigrationTests
     [Test]
     public async Task Existing_instance_gets_one_family_with_everyone_and_every_baby()
     {
-        var context = await TestDatabase.CreateAsync("20261004154550_AddGrowthMilestones");
+        var context = await TestDatabase.MigrateFromEmptyAsync("20261004154550_AddGrowthMilestones");
         var member = await SeedUserAsync(context, "ben@mail.com", "Ben", createdAt: Now.AddDays(-5));
         var admin = await SeedUserAsync(context, "anna@mail.com", "Anna", createdAt: Now.AddDays(-10), isAdmin: true);
         var disabled = await SeedUserAsync(context, "carl@mail.com", "Carl", isDisabled: true);
@@ -382,7 +382,7 @@ public class MigrationTests
     [Test]
     public async Task Users_lose_the_disabled_column()
     {
-        var context = await TestDatabase.CreateAsync("20261010200533_AddFamilies");
+        var context = await TestDatabase.MigrateFromEmptyAsync("20261010200533_AddFamilies");
         var carl = await SeedUserAsync(context, "carl@mail.com", "Carl", isDisabled: true);
 
         await using (var db = context())
@@ -403,7 +403,7 @@ public class MigrationTests
     [Test]
     public async Task Empty_instance_gets_no_family()
     {
-        var context = await TestDatabase.CreateAsync();
+        var context = await TestDatabase.MigrateFromEmptyAsync();
 
         await using var db = context();
         Assert.That(await db.Set<Family>().AnyAsync(), Is.False);

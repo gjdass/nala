@@ -1,6 +1,5 @@
-using Testcontainers.PostgreSql;
-
 using Nala.Tests.Support;
+using Testcontainers.PostgreSql;
 
 namespace Nala.Tests;
 
@@ -14,14 +13,26 @@ public class SharedPostgres
         _container ?? throw new InvalidOperationException("Shared PostgreSQL container is not started.");
 
     [OneTimeSetUp]
-    public async Task StartAsync() => _container = await PostgresContainer.StartAsync();
+    public async Task StartAsync()
+    {
+        using (TestTimings.Measure("PostgreSQL startup"))
+        {
+            _container = await PostgresContainer.StartAsync();
+        }
+
+        using var template = TestTimings.Measure("Template setup");
+        await TestDatabase.CreateTemplateAsync(_container);
+    }
 
     [OneTimeTearDown]
     public async Task StopAsync()
     {
         if (_container is not null)
         {
+            using var timing = TestTimings.Measure("PostgreSQL teardown");
             await _container.DisposeAsync();
         }
+
+        TestTimings.Write();
     }
 }

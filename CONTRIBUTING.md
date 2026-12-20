@@ -32,6 +32,14 @@ If you want to contribute, comment on the issue and wait for maintainer confirma
 
 GitHub can change status on assignment or PR activity. Verify the status after each transition. When reopening, explain what remains and return to Backlog for reassessment.
 
+## API test timings
+
+Open a CI run in GitHub Actions and find **API test timings** on the run summary or in the **Summarize API test timings** step. The API job runs the suite once. The report shows cumulative seconds by area, the slowest fixtures and the slowest individual cases. Parameterized cases share a method label because arguments, logs and raw TRX files stay off the report.
+
+Compare wall time across repeated runs of the same revision. The difference between wall time and summed case durations includes runner overhead and shared setup and teardown. Concurrent cases can overlap. An incomplete report indicates missing data, not zero cost.
+
+Phase times overlap the case totals. Shared PostgreSQL startup and teardown cover the root fixture. Template setup migrates one database before ordinary tests clone it into isolated databases. Startup and migration tests still exercise creation from scratch. API startup covers the test factory's client creation. Both template and API startup include their own EF work. Database creation counts create commands, including clones. Migration SQL counts successful EF migration commands excluding database creation. These SQL timings cannot isolate EF client work or connection setup. Avoid adding phases together.
+
 ## Submit for review
 
 - Follow the [shared development workflow](AGENTS.md#development-workflow) and relevant [API](api/AGENTS.md) or [web](web/AGENTS.md) instructions. For behavior changes start with a failing unit test and make the smallest change that passes. Reconcile the current handbook in the same PR. For documentation alone review the diff, links and consistency.
