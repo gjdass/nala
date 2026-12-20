@@ -68,20 +68,33 @@ describe('FeedService', () => {
       const page = firstValueFrom(service.page('b1', null));
       const req = http.expectOne((r) => r.url === '/api/babies/b1/feeds');
       expect(req.request.method).toBe('GET');
-      expect(req.request.params.has('cursor')).toBe(false);
+      expect(req.request.params.keys()).toEqual([]);
       req.flush({ entries: [aBottle()], next: 'c2' });
 
       expect(await page).toEqual({ entries: [aBottle()], next: 'c2' });
     });
 
-    it('passes the cursor and the page size', async () => {
-      const page = firstValueFrom(service.page('b1', 'c2', 10));
+    it('passes the cursor, page size and range', async () => {
+      const from = '2026-03-29T00:00:00.000Z';
+      const to = '2026-03-30T00:00:00.000Z';
+      const page = firstValueFrom(service.page('b1', 'c2', 10, { from, to }));
       const req = http.expectOne((r) => r.url === '/api/babies/b1/feeds');
       expect(req.request.params.get('cursor')).toBe('c2');
       expect(req.request.params.get('limit')).toBe('10');
+      expect(req.request.params.get('from')).toBe(from);
+      expect(req.request.params.get('to')).toBe(to);
       req.flush({ entries: [], next: null });
 
       expect(await page).toEqual({ entries: [], next: null });
+    });
+
+    it('leaves the end open for rolling periods', () => {
+      const from = '2026-03-29T01:00:00.000Z';
+      service.page('b1', null, 50, { from }).subscribe();
+      const req = http.expectOne((r) => r.url === '/api/babies/b1/feeds');
+      expect(req.request.params.get('from')).toBe(from);
+      expect(req.request.params.has('to')).toBe(false);
+      req.flush({ entries: [], next: null });
     });
 
     it('errors when the page fails, so the history offers Try again', async () => {

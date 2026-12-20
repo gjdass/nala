@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Sleep } from '../../core/sleeps/sleep.models';
 import { SleepService } from '../../core/sleeps/sleep.service';
-import { HistorySource } from '../../core/history/history-source.models';
+import { HistoryPeriod, HistorySource, timedRange } from '../../core/history/history-source.models';
 import { HistoryPage } from '../../core/sections/section.models';
 import { SleepEntryComponent } from './sleep-entry/sleep-entry.component';
 
@@ -12,8 +12,13 @@ export class SleepHistorySource implements HistorySource<Sleep> {
   private readonly api = inject(SleepService);
   readonly item = SleepEntryComponent;
 
-  page(babyId: string, cursor: string | null, limit: number): Observable<HistoryPage<Sleep>> {
-    return this.api.page(babyId, cursor, limit);
+  page(
+    babyId: string,
+    cursor: string | null,
+    limit: number,
+    period: HistoryPeriod,
+  ): Observable<HistoryPage<Sleep>> {
+    return this.api.page(babyId, cursor, limit, timedRange(period));
   }
 
   time(entry: Sleep): Date {

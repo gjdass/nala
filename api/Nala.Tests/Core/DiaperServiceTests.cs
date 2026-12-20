@@ -225,6 +225,11 @@ public class DiaperServiceTests
             Assert.That(last.Entries.Select(e => e.Diaper.Time), Is.EqualTo(new[] { Now.AddMinutes(-500) }));
             Assert.That(last.Next, Is.Null);
         });
+
+        var range = new EntryRange<DateTimeOffset>(Now.AddMinutes(-300), Now.AddMinutes(-100));
+        var filtered = (ListDiapersResult.Page)await _service.ListAsync(_anna, _lea.Id, null, 2, range: range);
+        Assert.That(filtered.Entries.Select(e => e.Diaper.Time), Is.EqualTo(new[] { Now.AddMinutes(-200), Now.AddMinutes(-300) }));
+        Assert.That(filtered.Next, Is.Null);
     }
 
     [TestCase(null, 20)]

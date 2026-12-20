@@ -19,9 +19,8 @@ interface SectionState {
 /**
  * History's merged list (spec 11): the entries of `sections` (in home order) whose time is at or
  * after `since` and, given `until`, before it, newest first, ties by section in that order then the
- * section's own order. Reads each section's pages of 50 only as needed (skipping the entries at or after
- * `until`, newest first, so reading on), and only until one of its entries is older than `since`;
- * hands out pages of 20. A page works on a copy of the state, kept only once the page is out, so a
+ * section's own order. Requests pages of 50 within the same period on every read and retry,
+ * and hands out pages of 20. A page works on a copy of the state, kept only once the page is out, so a
  * failed section page fails the load and calling again with the same cursor (Try again) loses nothing.
  * Asked with no cursor, it starts again from the first page.
  */
@@ -31,6 +30,7 @@ export function mergedHistoryLoader(
   since: Date,
   until: Date | null = null,
 ): HistoryPageLoader<HistoryItem> {
+  const period = { since, until };
   const start = (): SectionState[] =>
     sections.map(() => ({ buffer: [], cursor: null, done: false }));
   let state = start();
@@ -41,7 +41,7 @@ export function mergedHistoryLoader(
     const reads = states.map((s, i) =>
       s.done || s.buffer.length > 0
         ? of(s)
-        : sections[i].source.page(babyId, s.cursor, SECTION_PAGE_SIZE).pipe(
+        : sections[i].source.page(babyId, s.cursor, SECTION_PAGE_SIZE, period).pipe(
             map((page): SectionState => {
               const time = (e: { id: string }) => sections[i].source.time(e).getTime();
               const end = until?.getTime() ?? Infinity;

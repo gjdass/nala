@@ -1,4 +1,4 @@
 namespace Nala.Core.Entries;
 
-/// <summary>A bounded history query, with an inclusive start and exclusive end.</summary>
-public sealed record EntryRange<T>(T From, T To);
+/// <summary>An inclusive start and exclusive end. Either bound can be open.</summary>
+public sealed record EntryRange<T>(T? From, T? To) where T : struct;

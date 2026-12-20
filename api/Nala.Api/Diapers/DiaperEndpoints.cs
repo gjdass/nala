@@ -102,13 +102,20 @@ public static class DiaperEndpoints
         await diapers.DeleteAsync(AuthEndpoints.CurrentUser(context)!, id, cancellationToken) is DeleteDiaperResult.Deleted ? Results.NoContent() : DiaperNotFound();
 
     private static async Task<IResult> ListAsync(
-        Guid babyId, string? cursor, int? limit, DiaperService diapers, HttpContext context, CancellationToken cancellationToken) =>
-        await diapers.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken) switch
+        Guid babyId, string? cursor, int? limit, string? from, string? to,
+        DiaperService diapers, HttpContext context, CancellationToken cancellationToken)
+    {
+        var (range, invalidField) = EntryRangeQuery.Timed(from, to);
+        if (invalidField is not null)
+            return AuthEndpoints.ValidationProblem(new Dictionary<string, string> { [invalidField] = "invalid" });
+
+        return await diapers.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken, range) switch
         {
             ListDiapersResult.Page page => Results.Ok(new DiaperPageResponse(page.Entries.Select(ToResponse), page.Next)),
             ListDiapersResult.InvalidCursor => AuthEndpoints.ValidationProblem(new Dictionary<string, string> { ["cursor"] = "invalid" }),
             _ => BabyNotFound(),
         };
+    }
 
     private static DiaperInput Input(
         DateTimeOffset? time, bool? wet, bool? dirty, bool? rash, string? color, string? consistency, string? notes) =>

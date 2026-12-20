@@ -163,13 +163,20 @@ public static class FeedEndpoints
         await feeds.DeleteAsync(AuthEndpoints.CurrentUser(context)!, id, cancellationToken) is DeleteFeedResult.Deleted ? Results.NoContent() : FeedNotFound();
 
     private static async Task<IResult> ListAsync(
-        Guid babyId, string? cursor, int? limit, FeedService feeds, HttpContext context, CancellationToken cancellationToken) =>
-        await feeds.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken) switch
+        Guid babyId, string? cursor, int? limit, string? from, string? to,
+        FeedService feeds, HttpContext context, CancellationToken cancellationToken)
+    {
+        var (range, invalidField) = EntryRangeQuery.Timed(from, to);
+        if (invalidField is not null)
+            return AuthEndpoints.ValidationProblem(new Dictionary<string, string> { [invalidField] = "invalid" });
+
+        return await feeds.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken, range) switch
         {
             ListFeedsResult.Page page => Results.Ok(new FeedPageResponse(page.Entries.Select(ToResponse), page.Next)),
             ListFeedsResult.InvalidCursor => AuthEndpoints.ValidationProblem(new Dictionary<string, string> { ["cursor"] = "invalid" }),
             _ => BabyNotFound(),
         };
+    }
 
     private static async Task<IResult> BottleDefaultsAsync(Guid babyId, FeedService feeds, HttpContext context, CancellationToken cancellationToken) =>
         await feeds.GetBottleDefaultsAsync(AuthEndpoints.CurrentUser(context)!, babyId, cancellationToken) is BottleDefaultsResult.Found { Defaults: var defaults }

@@ -32,9 +32,13 @@ public class PumpRepository(NalaDbContext db) : IPumpRepository
     public async Task<IReadOnlyList<PumpEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var pumps = db.Set<Pump>().Where(p => p.BabyId == babyId);
-        if (range is not null)
+        if (range?.From is { } start)
         {
-            pumps = pumps.Where(p => p.StartTime >= range.From && p.StartTime < range.To);
+            pumps = pumps.Where(p => p.StartTime >= start);
+        }
+        if (range?.To is { } end)
+        {
+            pumps = pumps.Where(p => p.StartTime < end);
         }
 
         if (after is not null)

@@ -32,9 +32,13 @@ public class SleepRepository(NalaDbContext db) : ISleepRepository
     public async Task<IReadOnlyList<SleepEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null)
     {
         var sleeps = db.Set<Sleep>().Where(s => s.BabyId == babyId);
-        if (range is not null)
+        if (range?.From is { } start)
         {
-            sleeps = sleeps.Where(s => s.StartTime >= range.From && s.StartTime < range.To);
+            sleeps = sleeps.Where(s => s.StartTime >= start);
+        }
+        if (range?.To is { } end)
+        {
+            sleeps = sleeps.Where(s => s.StartTime < end);
         }
 
         if (after is not null)

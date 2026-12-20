@@ -112,13 +112,20 @@ public static class PumpEndpoints
         await pumps.DeleteAsync(AuthEndpoints.CurrentUser(context)!, id, cancellationToken) is DeletePumpResult.Deleted ? Results.NoContent() : PumpNotFound();
 
     private static async Task<IResult> ListAsync(
-        Guid babyId, string? cursor, int? limit, PumpService pumps, HttpContext context, CancellationToken cancellationToken) =>
-        await pumps.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken) switch
+        Guid babyId, string? cursor, int? limit, string? from, string? to,
+        PumpService pumps, HttpContext context, CancellationToken cancellationToken)
+    {
+        var (range, invalidField) = EntryRangeQuery.Timed(from, to);
+        if (invalidField is not null)
+            return AuthEndpoints.ValidationProblem(new Dictionary<string, string> { [invalidField] = "invalid" });
+
+        return await pumps.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken, range) switch
         {
             ListPumpsResult.Page page => Results.Ok(new PumpPageResponse(page.Entries.Select(ToResponse), page.Next)),
             ListPumpsResult.InvalidCursor => AuthEndpoints.ValidationProblem(new Dictionary<string, string> { ["cursor"] = "invalid" }),
             _ => BabyNotFound(),
         };
+    }
 
     /// <summary>201 when it created the live session, 200 otherwise; 409 while another one is live (unless queued).</summary>
     private static async Task<IResult> StartAsync(

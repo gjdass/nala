@@ -33,7 +33,7 @@ public class FakePumpRepository : IPumpRepository
     public Task<IReadOnlyList<PumpEntry>> ListAsync(Guid babyId, EntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateTimeOffset>? range = null) =>
         Task.FromResult<IReadOnlyList<PumpEntry>>(Pumps
             .Where(p => p.BabyId == babyId)
-            .Where(p => range is null || (p.StartTime >= range.From && p.StartTime < range.To))
+            .Where(p => (range?.From is null || p.StartTime >= range.From) && (range?.To is null || p.StartTime < range.To))
             .Where(p => after is null || p.StartTime < after.StartTime || (p.StartTime == after.StartTime && p.Id.CompareTo(after.Id) < 0))
             .OrderByDescending(p => p.StartTime)
             .ThenByDescending(p => p.Id)

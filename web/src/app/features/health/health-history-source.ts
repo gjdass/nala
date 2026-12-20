@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { HealthEntry } from '../../core/health-entries/health-entry.models';
 import { HealthEntryService } from '../../core/health-entries/health-entry.service';
-import { HistorySource } from '../../core/history/history-source.models';
+import { HistoryPeriod, HistorySource, timedRange } from '../../core/history/history-source.models';
 import { HistoryPage } from '../../core/sections/section.models';
 import { HealthEntryComponent } from './health-entry/health-entry.component';
 
@@ -12,8 +12,13 @@ export class HealthHistorySource implements HistorySource<HealthEntry> {
   private readonly api = inject(HealthEntryService);
   readonly item = HealthEntryComponent;
 
-  page(babyId: string, cursor: string | null, limit: number): Observable<HistoryPage<HealthEntry>> {
-    return this.api.page(babyId, cursor, limit);
+  page(
+    babyId: string,
+    cursor: string | null,
+    limit: number,
+    period: HistoryPeriod,
+  ): Observable<HistoryPage<HealthEntry>> {
+    return this.api.page(babyId, cursor, limit, timedRange(period));
   }
 
   time(entry: HealthEntry): Date {

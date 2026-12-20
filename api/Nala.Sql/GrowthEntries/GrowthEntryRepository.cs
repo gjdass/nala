@@ -33,9 +33,13 @@ public class GrowthEntryRepository(NalaDbContext db) : IGrowthEntryRepository
         Guid babyId, GrowthEntryCursor? after, int limit, CancellationToken cancellationToken = default, EntryRange<DateOnly>? range = null)
     {
         var growthEntries = db.Set<GrowthEntry>().Where(g => g.BabyId == babyId);
-        if (range is not null)
+        if (range?.From is { } start)
         {
-            growthEntries = growthEntries.Where(g => g.Date >= range.From && g.Date < range.To);
+            growthEntries = growthEntries.Where(g => g.Date >= start);
+        }
+        if (range?.To is { } end)
+        {
+            growthEntries = growthEntries.Where(g => g.Date < end);
         }
 
         if (after is not null)

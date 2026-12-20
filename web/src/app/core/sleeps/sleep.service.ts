@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { EntryRange, entryPageParams } from '../entries/entry-page';
 import {
   EntryDeleteResult,
   EntryResult,
@@ -21,14 +22,13 @@ export class SleepService {
   private readonly queue = inject(OfflineQueueService);
 
   /** One page of the baby's sleeps, newest first; errors when it can't be loaded (the history offers Try again). */
-  page(babyId: string, cursor: string | null, limit?: number): Observable<HistoryPage<Sleep>> {
-    let params = new HttpParams();
-    if (cursor !== null) {
-      params = params.set('cursor', cursor);
-    }
-    if (limit !== undefined) {
-      params = params.set('limit', limit);
-    }
+  page(
+    babyId: string,
+    cursor: string | null,
+    limit?: number,
+    range?: EntryRange,
+  ): Observable<HistoryPage<Sleep>> {
+    const params = entryPageParams(cursor, limit, range);
     return this.http.get<HistoryPage<Sleep>>(`/api/babies/${babyId}/sleeps`, { params });
   }
 

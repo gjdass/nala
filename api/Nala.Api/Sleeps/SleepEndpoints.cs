@@ -103,13 +103,20 @@ public static class SleepEndpoints
         await sleeps.DeleteAsync(AuthEndpoints.CurrentUser(context)!, id, cancellationToken) is DeleteSleepResult.Deleted ? Results.NoContent() : SleepNotFound();
 
     private static async Task<IResult> ListAsync(
-        Guid babyId, string? cursor, int? limit, SleepService sleeps, HttpContext context, CancellationToken cancellationToken) =>
-        await sleeps.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken) switch
+        Guid babyId, string? cursor, int? limit, string? from, string? to,
+        SleepService sleeps, HttpContext context, CancellationToken cancellationToken)
+    {
+        var (range, invalidField) = EntryRangeQuery.Timed(from, to);
+        if (invalidField is not null)
+            return AuthEndpoints.ValidationProblem(new Dictionary<string, string> { [invalidField] = "invalid" });
+
+        return await sleeps.ListAsync(AuthEndpoints.CurrentUser(context)!, babyId, cursor, limit, cancellationToken, range) switch
         {
             ListSleepsResult.Page page => Results.Ok(new SleepPageResponse(page.Entries.Select(ToResponse), page.Next)),
             ListSleepsResult.InvalidCursor => AuthEndpoints.ValidationProblem(new Dictionary<string, string> { ["cursor"] = "invalid" }),
             _ => BabyNotFound(),
         };
+    }
 
     /// <summary>201 when it created the live sleep, 200 otherwise; 409 while another one is live (unless queued).</summary>
     private static async Task<IResult> StartAsync(

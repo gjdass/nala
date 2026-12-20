@@ -1,10 +1,10 @@
 using System.ComponentModel;
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.AspNetCore.DataProtection;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
+using Nala.Api.Entries;
 using Nala.Core.Diapers;
 using Nala.Core.Entries;
 using Nala.Core.Feeds;
@@ -178,25 +178,16 @@ public sealed class McpHistoryTools
 
     private static EntryRange<DateTimeOffset> ParseTimedRange(string from, string to)
     {
-        if (!TryParseTimestamp(from, out var start) || !TryParseTimestamp(to, out var end) ||
+        if (!EntryRangeQuery.TryParseTimestamp(from, out var start) || !EntryRangeQuery.TryParseTimestamp(to, out var end) ||
             end <= start || end - start > TimeSpan.FromDays(90))
             throw InvalidRange();
 
-        return new EntryRange<DateTimeOffset>(start.ToUniversalTime(), end.ToUniversalTime());
-    }
-
-    private static bool TryParseTimestamp(string value, out DateTimeOffset timestamp)
-    {
-        timestamp = default;
-        return value is { Length: >= 20 and <= 33 }
-            && (value.EndsWith('Z') || (value[^6] is '+' or '-'))
-            && DateTimeOffset.TryParseExact(value, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFFK",
-                CultureInfo.InvariantCulture, DateTimeStyles.None, out timestamp);
+        return new EntryRange<DateTimeOffset>(start, end);
     }
 
     private static async Task<Continuation> StartAsync<T>(
         McpToolPolicy policy, IDataProtectionProvider protection, string tool, Guid babyId, EntryRange<T> range,
-        string? cursor, int? limit, CancellationToken cancellationToken)
+        string? cursor, int? limit, CancellationToken cancellationToken) where T : struct
     {
         await policy.RequireBabyAsync(babyId, cancellationToken);
         if (limit is < 1 or > EntryPaging.MaxPageSize)
