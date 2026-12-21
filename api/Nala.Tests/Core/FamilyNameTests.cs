@@ -2,6 +2,7 @@ using Nala.Core.Families;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class FamilyNameTests
 {
     [Test]

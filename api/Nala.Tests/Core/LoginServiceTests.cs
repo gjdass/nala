@@ -4,6 +4,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class LoginServiceTests
 {
     private const string Password = "correct horse";

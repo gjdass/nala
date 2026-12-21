@@ -1,4 +1,5 @@
 using Nala.Core.Families;
+using Nala.Core.Invitations;
 using Nala.Core.Users;
 
 namespace Nala.Tests.Support;
@@ -6,6 +7,8 @@ namespace Nala.Tests.Support;
 /// <summary>Adding a new admin adds the user to the given user repository, like the real save.</summary>
 public class FakeFamilyRepository(FakeUserRepository? users = null) : IFamilyRepository
 {
+    internal List<Invitation> Invitations { get; } = [];
+
     public List<Family> Families { get; } = [];
 
     public List<Membership> Memberships { get; } = [];
@@ -49,7 +52,7 @@ public class FakeFamilyRepository(FakeUserRepository? users = null) : IFamilyRep
             .Select(m => new UserFamily(Families.Single(f => f.Id == m.FamilyId), m.Role))
             .ToList());
 
-    /// <summary>When the last membership was removed (invitations are revoked by the real repository only).</summary>
+    /// <summary>When the last membership was removed.</summary>
     public DateTimeOffset? RemovedAt { get; private set; }
 
     /// <summary>Needs the user repository given to the constructor.</summary>
@@ -66,6 +69,11 @@ public class FakeFamilyRepository(FakeUserRepository? users = null) : IFamilyRep
         if (removed)
         {
             RemovedAt = now;
+            foreach (var invitation in Invitations.Where(i => i.FamilyId == familyId
+                && i.CreatedByUserId == userId && i.ProblemAt(now) is null))
+            {
+                invitation.RevokedAt = now;
+            }
         }
 
         return Task.FromResult(removed);

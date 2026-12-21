@@ -8,7 +8,7 @@ public class FakeGrowthEntryRepository : IGrowthEntryRepository
     public List<GrowthEntry> GrowthEntries { get; } = [];
 
     /// <summary>Display names by user id, as the users table would give them.</summary>
-    public Dictionary<Guid, string> Names { get; } = [];
+    public Dictionary<Guid, string> Names { get; init; } = [];
 
     public Task AddAsync(GrowthEntry growthEntry, CancellationToken cancellationToken = default)
     {

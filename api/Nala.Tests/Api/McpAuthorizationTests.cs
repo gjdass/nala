@@ -14,9 +14,10 @@ using Nala.Sql;
 using Nala.Sql.Babies;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Api;
+namespace Nala.Tests.Postgres.Api;
 
-public partial class McpAuthorizationTests
+[Category("Postgres")]
+public partial class McpAuthorizationTests : PostgresApiTest
 {
     private const string Origin = "https://nala.example";
     private const string Resource = Origin + "/api/mcp";
@@ -35,7 +36,7 @@ public partial class McpAuthorizationTests
     {
         keyDirectory = Path.Combine(Path.GetTempPath(), $"nala-integration-{Guid.NewGuid()}");
         clock = new FixedTimeProvider(DateTimeOffset.UtcNow);
-        factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        factory = new NalaApiFactory(TestDatabase.ConnectionString)
         {
             Time = clock,
             ServiceOverrides = services =>

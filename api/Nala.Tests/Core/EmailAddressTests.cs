@@ -2,6 +2,7 @@ using Nala.Core.Auth;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class EmailAddressTests
 {
     [Test]

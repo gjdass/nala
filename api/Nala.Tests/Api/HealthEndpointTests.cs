@@ -1,14 +1,15 @@
 using System.Net;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Api;
+namespace Nala.Tests.Postgres.Api;
 
-public class HealthEndpointTests
+[Category("Postgres")]
+public class HealthEndpointTests : PostgresApiTest
 {
     [Test]
     public async Task Health_returns_200_ok_when_database_reachable()
     {
-        await using var factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container));
+        await using var factory = new NalaApiFactory(TestDatabase.ConnectionString);
         var client = factory.Start();
 
         var response = await client.GetAsync("/api/health");

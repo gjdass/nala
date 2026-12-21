@@ -2,6 +2,7 @@ using Nala.Api.Entries;
 
 namespace Nala.Tests.Api;
 
+[Category("Unit")]
 public class EntryRangeQueryTests
 {
     [TestCase("", null, "from")]

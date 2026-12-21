@@ -10,7 +10,7 @@ namespace Nala.Tests.Support;
 /// </summary>
 public class FakeInvitationRepository(FakeUserRepository users, FakeFamilyRepository? families = null) : IInvitationRepository
 {
-    public List<Invitation> Invitations { get; } = [];
+    public List<Invitation> Invitations { get; } = families?.Invitations ?? [];
 
     /// <summary>The memberships saved by redeeming.</summary>
     public List<Membership> Memberships { get; } = [];
@@ -57,6 +57,7 @@ public class FakeInvitationRepository(FakeUserRepository users, FakeFamilyReposi
         if (membership is not null)
         {
             Memberships.Add(membership);
+            families?.Memberships.Add(membership);
         }
 
         return true;
@@ -100,7 +101,7 @@ public class FakeInvitationRepository(FakeUserRepository users, FakeFamilyReposi
     public Task<IReadOnlyList<Invitation>> ListPendingAsync(
         Guid? familyId, DateTimeOffset now, CancellationToken cancellationToken = default) =>
         Task.FromResult<IReadOnlyList<Invitation>>(
-            Invitations.Where(i => i.FamilyId == familyId && i.ProblemAt(now) is null).ToList());
+            Invitations.Where(i => i.FamilyId == familyId && i.ProblemAt(now) is null).OrderByDescending(i => i.CreatedAt).ToList());
 
     public Task<bool> RevokeAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken = default)
     {

@@ -1,15 +1,20 @@
 using System.Net;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Nala.Sql;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Api;
+namespace Nala.Tests.Postgres.Api;
 
-public class ConfigurationTests
+[Category("Postgres")]
+public class ConfigurationTests : PostgresApiTest
 {
     [Test]
     public async Task Connection_string_is_read_from_environment_variable()
     {
         // NalaApiFactory only provides the connection string through the environment variable.
-        await using var factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container));
+        await using var factory = new NalaApiFactory(TestDatabase.ConnectionString);
         var client = factory.Start();
 
         var response = await client.GetAsync("/api/health");
@@ -18,21 +23,20 @@ public class ConfigurationTests
     }
 
     [Test]
-    public async Task Startup_fails_with_clear_error_when_connection_string_missing()
+    public async Task Password_never_stored_or_logged()
     {
-        await using var factory = new NalaApiFactory(connectionString: null);
+        const string password = "correct horse battery";
+        await using var factory = new NalaApiFactory(TestDatabase.ConnectionString);
+        using var client = factory.Start();
+        var response = await client.PostAsJsonAsync("/api/auth/setup",
+            new { email = "admin@example.com", displayName = "Admin", password, language = "fr", familyName = "Family" });
+        response.EnsureSuccessStatusCode();
 
-        var error = Assert.Catch(() => factory.Start());
-
-        var messages = Flatten(error).Select(e => e.Message);
-        Assert.That(messages, Has.Some.Contains(NalaApiFactory.ConnectionStringVariable));
-    }
-
-    private static IEnumerable<Exception> Flatten(Exception? e)
-    {
-        for (; e is not null; e = e.InnerException)
-        {
-            yield return e;
-        }
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<NalaDbContext>();
+        var stored = await db.Database.SqlQueryRaw<string>("SELECT password_hash AS \"Value\" FROM users").SingleAsync();
+        Assert.That(stored, Is.Not.Empty.And.Not.Contains(password));
+        Assert.That(factory.Logs, Is.Not.Empty);
+        Assert.That(factory.Logs, Has.None.Contains(password));
     }
 }

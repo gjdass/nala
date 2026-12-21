@@ -8,6 +8,7 @@ using Nala.Tests.Support;
 namespace Nala.Tests.Api;
 
 /// <summary>The MailKit sender against a real SMTP server (Mailpit).</summary>
+[Category("Integration")]
 public class SmtpEmailSenderTests
 {
     private IContainer _mailpit = null!;

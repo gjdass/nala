@@ -2,6 +2,7 @@ using Nala.Core.Trends;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class TrendRangeTests
 {
     private static (TrendRange? Range, Dictionary<string, string> Errors) Parse(string? from, string? to, string? tz)

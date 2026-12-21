@@ -11,6 +11,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class TrendServiceTests
 {
     /// <summary>14:00 in Paris (UTC+2).</summary>
@@ -415,12 +416,53 @@ public class TrendServiceTests
     }
 
     /// <summary>A section's trends, whatever their day type.</summary>
-    private async Task<object> TrendsAsync(string section, Guid babyId, string from, string to, string tz) => section switch
+    private async Task<object> TrendsAsync(string section, Guid babyId, string? from, string? to, string? tz) => section switch
     {
         "sleeps" => await _service.SleepsAsync(_anna, babyId, from, to, tz),
         "diapers" => await _service.DiapersAsync(_anna, babyId, from, to, tz),
         "pumps" => await _service.PumpsAsync(_anna, babyId, from, to, tz),
         _ => await _service.FeedsAsync(_anna, babyId, from, to, tz),
+    };
+
+    private static IEnumerable<TestCaseData> InvalidQueries()
+    {
+        foreach (var section in new[] { "sleeps", "diapers", "pumps", "feeds" })
+        {
+            yield return new TestCaseData(section, null, null, null, "from", "required");
+            yield return new TestCaseData(section, "2026-09-10", "2026-09-16", null, "tz", "required");
+            yield return new TestCaseData(section, "2026-9-10", "2026-09-16", "Europe/Paris", "from", "invalid");
+            yield return new TestCaseData(section, "2026-09-10", "nope", "Europe/Paris", "to", "invalid");
+            yield return new TestCaseData(section, "2026-09-10", "2026-09-09", "Europe/Paris", "to", "beforeFrom");
+            yield return new TestCaseData(section, "2026-09-10", "2026-09-16", "Mars/Olympus", "tz", "invalid");
+        }
+    }
+
+    [TestCaseSource(nameof(InvalidQueries))]
+    public async Task Invalid_query_returns_field_error(string section, string? from, string? to, string? tz, string field, string code)
+    {
+        var errors = Errors(await TrendsAsync(section, _lea.Id, from, to, tz));
+        Assert.That(errors[field], Is.EqualTo(code));
+    }
+
+    [TestCase(null, null, "from", "required")]
+    [TestCase("2026-09-10", null, "to", "required")]
+    [TestCase("2026-9-10", "2026-09-16", "from", "invalid")]
+    [TestCase("2026-09-10", "nope", "to", "invalid")]
+    [TestCase("2026-09-10", "2026-09-09", "to", "beforeFrom")]
+    public async Task Growth_validation_is_date_only(string? from, string? to, string field, string code)
+    {
+        var result = (GrowthTrendResult.Invalid)await _service.GrowthAsync(_anna, _lea.Id, from, to);
+        Assert.That(result.Errors[field], Is.EqualTo(code));
+        Assert.That(result.Errors.ContainsKey("tz"), Is.False);
+    }
+
+    private static IReadOnlyDictionary<string, string> Errors(object result) => result switch
+    {
+        TrendResult<SleepTrendDay>.Invalid i => i.Errors,
+        TrendResult<DiaperTrendDay>.Invalid i => i.Errors,
+        TrendResult<PumpTrendDay>.Invalid i => i.Errors,
+        TrendResult<FeedTrendDay>.Invalid i => i.Errors,
+        _ => throw new AssertionException("Expected a validation error."),
     };
 
     [TestCase("sleeps")]
@@ -431,14 +473,7 @@ public class TrendServiceTests
     {
         var result = await TrendsAsync(section, _lea.Id, "2026-09-10", "2026-09-01", "Mars/Olympus");
 
-        var errors = result switch
-        {
-            TrendResult<SleepTrendDay>.Invalid i => i.Errors,
-            TrendResult<DiaperTrendDay>.Invalid i => i.Errors,
-            TrendResult<PumpTrendDay>.Invalid i => i.Errors,
-            TrendResult<FeedTrendDay>.Invalid i => i.Errors,
-            _ => null,
-        };
+        var errors = Errors(result);
         Assert.That(errors,
             Is.EqualTo(new Dictionary<string, string> { ["to"] = "beforeFrom", ["tz"] = "invalid" }));
     }

@@ -4,6 +4,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class FamilyServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 10, 12, 0, 0, TimeSpan.Zero);

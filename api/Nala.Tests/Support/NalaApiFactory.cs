@@ -15,6 +15,7 @@ namespace Nala.Tests.Support;
 public class NalaApiFactory(string? connectionString, string environment = "Development") : WebApplicationFactory<Program>
 {
     public const string ConnectionStringVariable = "ConnectionStrings__Nala";
+    protected string HostEnvironment { get; } = environment;
 
     private static readonly Lock EnvironmentLock = new();
 
@@ -54,23 +55,25 @@ public class NalaApiFactory(string? connectionString, string environment = "Deve
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment(environment);
+        builder.UseEnvironment(HostEnvironment);
         foreach (var (key, value) in Settings)
         {
             builder.UseSetting(key, value);
         }
 
+        builder.ConfigureTestServices(ConfigureOverrides);
+    }
+
+    protected void ConfigureOverrides(IServiceCollection services)
+    {
         if (Time is not null)
         {
-            builder.ConfigureTestServices(services => services.AddSingleton(Time));
+            services.AddSingleton(Time);
         }
 
-        if (ServiceOverrides is not null)
-        {
-            builder.ConfigureTestServices(ServiceOverrides);
-        }
+        ServiceOverrides?.Invoke(services);
 
-        builder.ConfigureLogging(logging =>
+        services.AddLogging(logging =>
         {
             logging.SetMinimumLevel(LogLevel.Trace);
             logging.AddProvider(new CapturingLoggerProvider(_logs));

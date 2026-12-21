@@ -8,6 +8,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class GrowthEntryEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -27,7 +28,7 @@ public class GrowthEntryEndpointTests
         _now = DateTimeOffset.UtcNow;
         _today = DateOnly.FromDateTime(_now.UtcDateTime);
         _birthDate = _today.AddDays(-60);
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        _factory = new ComponentApiFactory()
         {
             Time = new FixedTimeProvider(_now),
         };

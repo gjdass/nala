@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nala.Sql;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Api;
+namespace Nala.Tests.Postgres.Api;
 
 public partial class McpAuthorizationTests
 {

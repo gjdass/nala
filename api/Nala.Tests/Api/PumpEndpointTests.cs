@@ -8,6 +8,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class PumpEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -23,7 +24,7 @@ public class PumpEndpointTests
     {
         // Real "now": the test client's cookie container drops cookies whose expiry is in the real past.
         _now = DateTimeOffset.UtcNow;
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        _factory = new ComponentApiFactory()
         {
             Time = new FixedTimeProvider(_now),
         };

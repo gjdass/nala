@@ -14,6 +14,7 @@ using Trial = Nala.McpCompatibility.Program;
 
 namespace Nala.Tests.McpCompatibility;
 
+[Category("Integration")]
 public class CompatibilityFlowTests
 {
     private const string Origin = "https://trial.example";

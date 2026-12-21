@@ -5,8 +5,9 @@ using Nala.Sql.Sections;
 using Nala.Sql.Users;
 using Nala.Tests.Support;
 
-namespace Nala.Tests.Sql;
+namespace Nala.Tests.Postgres.Sql;
 
+[Category("Postgres")]
 public class SectionPreferenceRepositoryTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 28, 20, 0, 0, TimeSpan.Zero);

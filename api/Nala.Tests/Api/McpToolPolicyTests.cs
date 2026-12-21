@@ -1,6 +1,6 @@
 using Nala.Core.Babies;
 
-namespace Nala.Tests.Api;
+namespace Nala.Tests.Postgres.Api;
 
 public partial class McpAuthorizationTests
 {

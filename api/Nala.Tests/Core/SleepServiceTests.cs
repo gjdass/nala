@@ -8,6 +8,7 @@ using SleepTimerResult = Nala.Core.Entries.TimerResult<Nala.Core.Sleeps.SleepEnt
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class SleepServiceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 30, 12, 0, 0, TimeSpan.Zero);

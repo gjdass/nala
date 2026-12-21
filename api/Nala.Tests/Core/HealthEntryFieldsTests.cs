@@ -2,6 +2,7 @@ using Nala.Core.HealthEntries;
 
 namespace Nala.Tests.Core;
 
+[Category("Unit")]
 public class HealthEntryFieldsTests
 {
     private static readonly DateTimeOffset Now = new(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);

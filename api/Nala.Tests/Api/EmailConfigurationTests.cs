@@ -4,10 +4,11 @@ using Nala.Tests.Support;
 namespace Nala.Tests.Api;
 
 /// <summary>Email reset is off without an SMTP host; with one, a sender and the public URL are required at startup.</summary>
+[Category("Component")]
 public class EmailConfigurationTests
 {
     private static NalaApiFactory Factory(Dictionary<string, string?> settings) =>
-        new(PostgresContainer.FreshDatabase(SharedPostgres.Container)) { Settings = settings };
+        new ComponentApiFactory() { Settings = settings };
 
     private static Dictionary<string, string?> Smtp(string key, string? value) =>
         new(ForgotPasswordEndpointTests.SmtpSettings) { [key] = value };

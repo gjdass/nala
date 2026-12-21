@@ -2,16 +2,15 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Nala.Core.Auth;
 using Nala.Core.Families;
 using Nala.Core.Invitations;
-using Nala.Sql;
 using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class BabyEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -25,7 +24,7 @@ public class BabyEndpointTests
     public async Task SetUp()
     {
         // Real "now": the test client's cookie container drops cookies whose expiry is in the real past.
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        _factory = new ComponentApiFactory()
         {
             Time = new FixedTimeProvider(DateTimeOffset.UtcNow),
         };
@@ -56,7 +55,7 @@ public class BabyEndpointTests
         using (var scope = _factory.Services.CreateScope())
         {
             // A join invitation to Anna's family.
-            var family = await scope.ServiceProvider.GetRequiredService<NalaDbContext>().Set<Family>().SingleAsync();
+            var family = scope.ServiceProvider.GetRequiredService<FakeFamilyRepository>().Families.Single();
             await scope.ServiceProvider.GetRequiredService<IInvitationRepository>().AddAsync(new Invitation
             {
                 Id = Guid.NewGuid(),

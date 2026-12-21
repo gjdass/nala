@@ -7,6 +7,7 @@ using Nala.Tests.Support;
 
 namespace Nala.Tests.Api;
 
+[Category("Component")]
 public class ForgotPasswordEndpointTests
 {
     private const string Password = "correct horse battery";
@@ -27,7 +28,7 @@ public class ForgotPasswordEndpointTests
     private void Start(bool smtp)
     {
         _sender = new CapturingEmailSender();
-        _factory = new NalaApiFactory(PostgresContainer.FreshDatabase(SharedPostgres.Container))
+        _factory = new ComponentApiFactory()
         {
             Settings = smtp ? SmtpSettings : new Dictionary<string, string?>(),
             ServiceOverrides = services => services.AddSingleton<IEmailSender>(_sender),

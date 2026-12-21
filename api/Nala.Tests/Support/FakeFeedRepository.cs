@@ -8,7 +8,7 @@ public class FakeFeedRepository : IFeedRepository
     public List<Feed> Feeds { get; } = [];
 
     /// <summary>Display names by user id, as the users table would give them.</summary>
-    public Dictionary<Guid, string> Names { get; } = [];
+    public Dictionary<Guid, string> Names { get; init; } = [];
 
     public Task AddAsync(Feed feed, CancellationToken cancellationToken = default)
     {
